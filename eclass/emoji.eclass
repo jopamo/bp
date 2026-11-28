@@ -8,7 +8,7 @@ _EMOJI_ECLASS=1
 # detects whether the current terminal can display emojis
 detect_emoji_support() {
 	[[ -t 1 ]] || return 1
-	case "${LANG:-}${LC_CTYPE:-}" in
+	case ${LC_ALL:-${LC_CTYPE:-${LANG:-}}} in
 		*[Uu][Tt][Ff][-_]*8*|*[Uu][Tt][Ff]8*) ;;
 		*) return 1 ;;
 	esac

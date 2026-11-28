@@ -117,13 +117,14 @@ multibuild_foreach_variant() {
 				(( i += 1 ))
 			done
 
-			[[ ${i} -le ${#} ]] && einfo "${v}: running ${@:${i}}"
+			local -a display=( "${@:${i}}" )
+			[[ ${#display[@]} -eq 0 ]] || einfo "${v}: running ${display[*]}"
 			"${@}"
 		}
 
+		lret=0
 		_multibuild_run "${@}" \
-			> >(exec tee -a "${T}/build-${MULTIBUILD_ID}.log") 2>&1
-		lret=${?}
+			> >(exec tee -a "${T}/build-${MULTIBUILD_ID}.log") 2>&1 || lret=$?
 		[[ ${ret} -eq 0 && ${lret} -ne 0 ]] && ret=${lret}
 	done
 
@@ -165,7 +166,7 @@ multibuild_copy_sources() {
 
 	_multibuild_create_source_copy() {
 		einfo "${MULTIBUILD_VARIANT}: copying to ${BUILD_DIR}"
-		cp -p -R \
+		cp -p -R -T -- \
 			"${_MULTIBUILD_INITIAL_BUILD_DIR}" "${BUILD_DIR}" || die
 	}
 

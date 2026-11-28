@@ -20,7 +20,12 @@ _qa-pkgconfig-line() {
 	local file=$1
 	local key=$2
 
-	sed -n "s/^${key}:[[:space:]]*//p" "${file}" | head -n1
+	awk -v key="${key}:" 'index($0, key) == 1 {
+		value = substr($0, length(key) + 1)
+		sub(/^[[:space:]]*/, "", value)
+		print value
+		exit
+	}' "${file}"
 }
 
 _qa-pkgconfig-load-vars() {
@@ -50,7 +55,7 @@ _qa-pkgconfig-expand() {
 	while (( rounds < 8 )); do
 		previous=${expanded}
 		for key in "${!vars_ref[@]}"; do
-			expanded=${expanded//\$\{${key}\}/${vars_ref[${key}]}}
+			expanded=${expanded//\$\{${key}\}/"${vars_ref[${key}]}"}
 		done
 		[[ ${expanded} == "${previous}" ]] && break
 		(( rounds += 1 ))
@@ -212,11 +217,12 @@ _qa-pkgconfig-check-requires-line() {
 	local chunk trimmed
 	local requirement_re='[A-Za-z0-9_.+-]+([[:space:]]*(=|>=|<=|<|>)[[:space:]]*[A-Za-z0-9_.:+-]+)?'
 	local requires_re="^${requirement_re}([[:space:]]+${requirement_re})*$"
-	local -a search_dirs=()
+	local -a chunks=() search_dirs=()
 
 	[[ -n ${value} ]] || return 0
 
-	IFS=',' read -r -a chunks <<< "${value}"
+	# read drops the last empty field; preserve it for validation.
+	IFS=',' read -r -a chunks <<< "${value},"
 	for chunk in "${chunks[@]}"; do
 		trimmed=$(_qa-pkgconfig-trim "${chunk}")
 		if [[ -z ${trimmed} ]]; then

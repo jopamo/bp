@@ -32,12 +32,18 @@ qa-linker-detect-expected() {
 				printf '%s\n' "${LP_LINKER}"
 				return 0
 			fi
-			case ${LDFLAGS-} in
-				*-fuse-ld=bfd*) printf '%s\n' bfd ;;
-				*-fuse-ld=lld*) printf '%s\n' lld ;;
-				*-fuse-ld=mold*) printf '%s\n' mold ;;
-				*) printf '\n' ;;
-			esac
+			local expected= flag
+			local -a flags=()
+			IFS=$' \t\n' read -r -d '' -a flags <<< "${LDFLAGS-}" || :
+			for flag in "${flags[@]}"; do
+				case ${flag} in
+					-fuse-ld=bfd|-fuse-ld=lld|-fuse-ld=mold)
+						expected=${flag#*=}
+						;;
+					-fuse-ld=*) expected= ;;
+				esac
+			done
+			printf '%s\n' "${expected}"
 			;;
 		bfd|lld|mold)
 			printf '%s\n' "${QA_POLICY_LINKER_EXPECTED}"

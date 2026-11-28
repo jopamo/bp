@@ -30,7 +30,7 @@ _qa-symlink-root-for-link() {
 
 _qa-symlink-is-prefix-absolute-target() {
 	case ${1} in
-		/proc/*|/sys/*|/dev/*|/run/*) return 1 ;;
+		/proc|/proc/*|/sys|/sys/*|/dev|/dev/*|/run|/run/*) return 1 ;;
 		/*) return 0 ;;
 		*) return 1 ;;
 	esac
@@ -62,12 +62,23 @@ _qa-symlink-target-exists() {
 _qa-symlink-rewrite-target-relative() {
 	local link=$1
 	local target=$2
-	local rel dir
+	local rel dir prefix=
+	local -n _relative=$3
 
 	rel=$(_qa-policy-relpath "${link}")
-	dir=${rel%/*}
-	[[ ${dir} == "${rel}" ]] && dir=/
-	realpath -m --relative-to="${dir}" -- "${target}" || die "qa-symlink: failed computing relative target for ${link}"
+	rel=${rel#/}
+	# Walk back to the image root, then preserve the original target path.
+	# Canonicalizing it would follow the build host's symlinks or erase '..'.
+	while [[ ${rel} == */* ]]; do
+		dir=${rel%%/*}
+		[[ -z ${dir} || ${dir} == . ]] || prefix+=../
+		rel=${rel#*/}
+	done
+	while [[ ${target} == /* ]]; do
+		target=${target#/}
+	done
+	_relative=${prefix}${target}
+	_relative=${_relative:-.}
 }
 
 qa-symlink-list() {
@@ -82,7 +93,8 @@ qa-symlink-sanitize() {
 
 	for link in "${QA_DISCOVER_SYMLINKS[@]}"; do
 		(( links_scanned += 1 ))
-		target=$(readlink -- "${link}") || die "qa-symlink: failed reading ${link}"
+		IFS= read -r -d '' target < <(readlink -z -- "${link}") ||
+			die "qa-symlink: failed reading ${link}"
 		rel=$(_qa-policy-relpath "${link}")
 
 		if ! _qa-symlink-target-exists "${link}" "${target}"; then
@@ -93,7 +105,7 @@ qa-symlink-sanitize() {
 		(( absolute_in_prefix += 1 ))
 
 		[[ ${QA_POLICY_SYMLINK_SANITIZE} == 1 ]] || continue
-		new_target=$(_qa-symlink-rewrite-target-relative "${link}" "${target}")
+		_qa-symlink-rewrite-target-relative "${link}" "${target}" new_target
 		[[ ${new_target} == "${target}" ]] && continue
 
 		ln -snf -- "${new_target}" "${link}" || die "qa-symlink: failed rewriting ${link}"
@@ -115,7 +127,8 @@ qa-symlink-assert() {
 
 	for link in "${QA_DISCOVER_SYMLINKS[@]}"; do
 		(( links_scanned += 1 ))
-		target=$(readlink -- "${link}") || die "qa-symlink: failed reading ${link}"
+		IFS= read -r -d '' target < <(readlink -z -- "${link}") ||
+			die "qa-symlink: failed reading ${link}"
 		rel=$(_qa-policy-relpath "${link}")
 
 		if ! _qa-symlink-target-exists "${link}" "${target}"; then

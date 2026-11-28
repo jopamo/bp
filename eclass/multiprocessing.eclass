@@ -38,18 +38,18 @@ get_nproc() {
 
 	# GNU
 	if type -P nproc &>/dev/null; then
-		nproc=$(nproc)
+		nproc=$(nproc) || nproc=
 	fi
 
 	# BSD
 	if [[ -z ${nproc} ]] && type -P sysctl &>/dev/null; then
-		nproc=$(sysctl -n hw.ncpu 2>/dev/null)
+		nproc=$(sysctl -n hw.ncpu 2>/dev/null) || nproc=
 	fi
 
 	# fallback to python2.6+
 	# note: this may fail (raise NotImplementedError)
 	if [[ -z ${nproc} ]] && type -P python &>/dev/null; then
-		nproc=$(python -c 'import multiprocessing; print(multiprocessing.cpu_count());' 2>/dev/null)
+		nproc=$(python -c 'import multiprocessing; print(multiprocessing.cpu_count());' 2>/dev/null) || nproc=
 	fi
 
 	if [[ -n ${nproc} ]]; then
@@ -67,12 +67,38 @@ _get_all_makeopts() {
 	printf '%s %s %s\n' "${MAKEOPTS-}" "${GNUMAKEFLAGS-}" "${MAKEFLAGS-}"
 }
 
+_makeopts_last_value() {
+	local opts=$1 attached=$2 bare=$3 number=$4 token value=
+	local -a args=()
+	local i found=0
+
+	IFS=$' \t\n' read -r -d '' -a args <<< "${opts}" || :
+	for (( i=0; i<${#args[@]}; ++i )); do
+		token=${args[i]}
+		[[ ${token} != -- ]] || break
+		if [[ ${token} =~ ^${attached}(${number})$ ]]; then
+			found=1
+			value=${BASH_REMATCH[2]}
+		elif [[ ${token} =~ ^${bare}$ ]]; then
+			found=1
+			value=
+			if [[ ${args[i+1]-} =~ ^${number}$ ]]; then
+				value=${args[i+1]}
+				(( ++i ))
+			fi
+		fi
+	done
+
+	(( found )) || return 1
+	printf '%s\n' "${value}"
+}
+
 # @FUNCTION: get_makeopts_jobs
-# @USAGE: [default-jobs]
+# @USAGE: [jobs-for-bare-option]
 # @DESCRIPTION:
 # Return the number of jobs extracted from the make options (MAKEOPTS,
-# GNUMAKEFLAGS, MAKEFLAGS). If the make options do not specify a number,
-# then either the provided default is returned, or 1.
+# GNUMAKEFLAGS, MAKEFLAGS). Use the supplied value for a bare jobs option,
+# and 1 when no jobs option is present.
 get_makeopts_jobs() {
 	makeopts_jobs "$(_get_all_makeopts)" "${1:-1}"
 }
@@ -88,12 +114,12 @@ get_makeopts_jobs() {
 # specify -j without a number, ${inf} is returned (defaults to nproc).
 makeopts_jobs() {
 	[[ $# -eq 0 ]] && set -- "$(_get_all_makeopts)"
-	# This assumes the first .* will be more greedy than the second .*
-	# since POSIX doesn't specify a non-greedy match (i.e. ".*?").
-	local jobs=$(echo " $* " | sed -r -n \
-		-e 's:.*[[:space:]](-[a-z]*j|--jobs[=[:space:]])[[:space:]]*([0-9]+).*:\2:p' \
-		-e "s:.*[[:space:]](-[a-z]*j|--jobs)[[:space:]].*:${2:-$(( $(get_nproc) + 1 ))}:p")
-	echo ${jobs:-1}
+	local jobs
+	if jobs=$(_makeopts_last_value "$1" '(-[a-z]*j|--jobs=)' '(-[a-z]*j|--jobs)' '[0-9]+'); then
+		printf '%s\n' "${jobs:-${2:-$(( $(get_nproc) + 1 ))}}"
+	else
+		printf '1\n'
+	fi
 }
 
 # @FUNCTION: get_makeopts_loadavg
@@ -119,13 +145,10 @@ get_makeopts_loadavg() {
 # (defaults to 999) is returned.
 makeopts_loadavg() {
 	[[ $# -eq 0 ]] && set -- "$(_get_all_makeopts)"
-	# This assumes the first .* will be more greedy than the second .*
-	# since POSIX doesn't specify a non-greedy match (i.e. ".*?").
-	local lavg=$(echo " $* " | sed -r -n \
-		-e 's:.*[[:space:]](-[a-z]*l|--(load-average|max-load)[=[:space:]])[[:space:]]*([0-9]+(\.[0-9]+)?)[[:space:]].*:\3:p' \
-		-e "s:.*[[:space:]](-[a-z]*l|--(load-average|max-load))[[:space:]].*:${2:-999}:p")
-	# Default to ${inf} since the default is to not use a load limit.
-	echo ${lavg:-${2:-999}}
+	local lavg
+	lavg=$(_makeopts_last_value "$1" '(-[a-z]*l|--load-average=|--max-load=)' '(-[a-z]*l|--load-average|--max-load)' \
+		'([0-9]+(\.[0-9]*)?|\.[0-9]+)') || lavg=
+	printf '%s\n' "${lavg:-${2:-999}}"
 }
 
 fi

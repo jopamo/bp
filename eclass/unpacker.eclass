@@ -228,8 +228,10 @@ unpack_makeself() {
 	[[ -n ${decomp} || -n ${suffix} ]] \
 		|| die "unpack_makeself: unknown payload type '${filetype}' in ${src##*/}"
 	[[ -z ${decomp} ]] && decomp=$(_unpacker_get_decompressor ".${suffix}")
-	"${exe[@]}" | ${decomp} | tar --no-same-owner -xf - \
-		|| die "unpack_makeself: extraction failed for ${src##*/}"
+	(
+		set -o pipefail
+		"${exe[@]}" | ${decomp} | tar --no-same-owner -xf -
+	) || die "unpack_makeself: extraction failed for ${src##*/}"
 }
 
 # ────────────────────────────────
@@ -241,12 +243,16 @@ unpack_deb() {
     deb=$(find_unpackable_file "$1") || die "cannot locate '$1'"
     unpack_banner "${deb}"
 
-    local ar=$(tc-getAR) data decomp
-    data=$("${ar}" t "${deb}" | grep -m1 -E '^data\.tar') \
+    local ar members data decomp
+    ar=$(tc-getAR) || die "unable to select ar"
+    members=$("${ar}" t "${deb}") || die "unable to list ${deb}"
+    data=$(grep -m1 -E '^data\.tar' <<< "${members}") \
         || die "no data.tar* member in ${deb}"
     decomp=$(_unpacker_get_decompressor "${data}")
-    "${ar}" p "${deb}" "${data}" | ${decomp:-cat} | tar --no-same-owner -xf - \
-        || die "unpacking ${deb} failed"
+    (
+        set -o pipefail
+        "${ar}" p "${deb}" "${data}" | ${decomp:-cat} | tar --no-same-owner -xf -
+    ) || die "unpacking ${deb} failed"
 }
 
 # ────────────────────────────────
@@ -371,10 +377,11 @@ unpack_gpkg() {
     unpack_banner "${gpkg}"
 
     # locate the single image.tar* member
-    local images=()
-    while read -r l; do
+    local members l images=()
+    members=$(tar -tf "${gpkg}") || die "unable to list ${gpkg}"
+    while IFS= read -r l; do
         [[ ${l} == */image.tar* ]] && [[ ${l} != *.sig ]] && images+=( "${l}" )
-    done < <(tar -tf "${gpkg}" || die "unable to list ${gpkg}")
+    done <<< "${members}"
 
     [[ ${#images[@]} -eq 1 ]] \
         || die "expected exactly one image.tar in ${gpkg}, found ${#images[@]}"
@@ -382,9 +389,11 @@ unpack_gpkg() {
     local decomp; decomp=$(_unpacker_get_decompressor "${images[0]}")
     local dstdir=${images[0]%/*}
     mkdir -p "${dstdir}" || die
-    tar -xOf "${gpkg}" "${images[0]}" | ${decomp:-cat} \
-        | tar --no-same-owner -C "${dstdir}" -xf - \
-        || die "unpacking ${gpkg} failed"
+    (
+        set -o pipefail
+        tar -xOf "${gpkg}" "${images[0]}" | ${decomp:-cat} \
+            | tar --no-same-owner -C "${dstdir}" -xf -
+    ) || die "unpacking ${gpkg} failed"
 }
 
 # ────────────────────────────────
@@ -433,9 +442,12 @@ _unpacker() {
         local out=${a%.*}
         ${comp} < "${a}" > "${out##*/}" || die "decompression failed for ${a}"
     elif [[ -z ${comp} ]]; then
-        ${arch} "${a}"
+        ${arch} "${a}" || die "unpacking ${a} failed"
     else
-        ${comp} < "${a}" | ${arch} - || die "unpack pipeline failed"
+        (
+            set -o pipefail
+            ${comp} < "${a}" | ${arch} -
+        ) || die "unpacking ${a} failed"
     fi
 }
 

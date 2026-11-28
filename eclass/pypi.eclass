@@ -86,12 +86,13 @@ _PYPI_ECLASS=1
 # Internal normalization function, returns the result
 # via _PYPI_NORMALIZED_NAME variable.
 _pypi_normalize_name() {
-	# NB: it's fine to alter it unconditionally since this function is
-	# always called from a subshell or in global scope
-	# (via _pypi_set_globals)
+	local restore=0
+	shopt -q extglob || restore=1
 	shopt -s extglob
 	local name=${1//+([._-])/_}
-	shopt -u extglob
+	if (( restore )); then
+		shopt -u extglob
+	fi
 	_PYPI_NORMALIZED_NAME="${name,,}"
 }
 
@@ -346,7 +347,11 @@ pypi_verify_provenance() {
 pypi_src_unpack() {
 	if use verify-provenance; then
 		local sdist_url filename
-		sdist_url=$(pypi_sdist_url)
+		if [[ -n ${PYPI_NO_NORMALIZE-} ]]; then
+			sdist_url=$(pypi_sdist_url --no-normalize)
+		else
+			sdist_url=$(pypi_sdist_url)
+		fi
 		filename=${sdist_url##*/}
 
 		pypi_verify_provenance "${DISTDIR}/${filename}"{,.provenance}

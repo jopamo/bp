@@ -148,21 +148,21 @@ _meson_create_cross_file() {
 
 	local fn=${T}/meson.${CHOST}.${ABI}.ini
 
-	cat > "${fn}" <<-EOF
+	cat > "${fn}" <<-EOF || return
 	[binaries]
 	ar = $(_meson_env_array "$(tc-getAR)")
 	c = $(_meson_env_array "$(tc-getCC)")
 	cpp = $(_meson_env_array "$(tc-getCXX)")
 	fortran = $(_meson_env_array "$(tc-getFC)")
-	llvm-config = '$(tc-getPROG LLVM_CONFIG llvm-config)'
+	llvm-config = $(_meson_env_array "$(tc-getPROG LLVM_CONFIG llvm-config)")
 	nm = $(_meson_env_array "$(tc-getNM)")
 	objc = $(_meson_env_array "$(tc-getPROG OBJC cc)")
 	objcopy = $(_meson_env_array "$(tc-getOBJCOPY)")
 	objcpp = $(_meson_env_array "$(tc-getPROG OBJCXX c++)")
 	# TODO: Cleanup 'pkgconfig' and keep just 'pkg-config' once we require
 	# >=1.3.0.
-	pkgconfig = '$(tc-getPKG_CONFIG)'
-	pkg-config = '$(tc-getPKG_CONFIG)'
+	pkgconfig = $(_meson_env_array "$(tc-getPKG_CONFIG)")
+	pkg-config = $(_meson_env_array "$(tc-getPKG_CONFIG)")
 	strip = $(_meson_env_array "$(tc-getSTRIP)")
 	windres = $(_meson_env_array "$(tc-getRC)")
 
@@ -205,21 +205,21 @@ _meson_create_native_file() {
 
 	local fn=${T}/meson.${CBUILD}.${ABI}.ini
 
-	cat > "${fn}" <<-EOF
+	cat > "${fn}" <<-EOF || return
 	[binaries]
 	ar = $(_meson_env_array "$(tc-getBUILD_AR)")
 	c = $(_meson_env_array "$(tc-getBUILD_CC)")
 	cpp = $(_meson_env_array "$(tc-getBUILD_CXX)")
 	fortran = $(_meson_env_array "$(tc-getBUILD_PROG FC gfortran)")
-	llvm-config = '$(tc-getBUILD_PROG LLVM_CONFIG llvm-config)'
+	llvm-config = $(_meson_env_array "$(tc-getBUILD_PROG LLVM_CONFIG llvm-config)")
 	nm = $(_meson_env_array "$(tc-getBUILD_NM)")
 	objc = $(_meson_env_array "$(tc-getBUILD_PROG OBJC cc)")
 	objcopy = $(_meson_env_array "$(tc-getBUILD_OBJCOPY)")
 	objcpp = $(_meson_env_array "$(tc-getBUILD_PROG OBJCXX c++)")
 	# TODO: Cleanup 'pkgconfig' and keep just 'pkg-config' once we require
 	# >=1.3.0.
-	pkgconfig = '$(tc-getBUILD_PKG_CONFIG)'
-	pkg-config = '$(tc-getBUILD_PKG_CONFIG)'
+	pkgconfig = $(_meson_env_array "$(tc-getBUILD_PKG_CONFIG)")
+	pkg-config = $(_meson_env_array "$(tc-getBUILD_PKG_CONFIG)")
 	strip = $(_meson_env_array "$(tc-getBUILD_STRIP)")
 	windres = $(_meson_env_array "$(tc-getBUILD_PROG RC windres)")
 
@@ -345,6 +345,9 @@ setup_meson_src_configure() {
 		: "${BUILD_PKG_CONFIG_PATH:=${PKG_CONFIG_PATH-}}"
 	fi
 
+	local native_file cross_file
+	native_file=$(_meson_create_native_file) || die "failed to write Meson native file"
+
 	MESONARGS+=(
 		--libdir "lib"
 		--localstatedir "${EPREFIX}/var"
@@ -354,7 +357,7 @@ setup_meson_src_configure() {
 		--wrap-mode nodownload
 		--build.pkg-config-path "${BUILD_PKG_CONFIG_PATH}${BUILD_PKG_CONFIG_PATH:+:}${EPREFIX}/usr/share/pkgconfig"
 		--pkg-config-path "${PKG_CONFIG_PATH-}${PKG_CONFIG_PATH:+:}${EPREFIX}/usr/share/pkgconfig"
-		--native-file "$(_meson_create_native_file)"
+		--native-file "${native_file}"
 
 		# gcc[pch] is masked in profiles due to consistent bugginess
 		# without forcing this off, some packages may fail too (like gjs,
@@ -374,7 +377,8 @@ setup_meson_src_configure() {
 	fi
 
 	if tc-is-cross-compiler; then
-		MESONARGS+=( --cross-file "$(_meson_create_cross_file)" )
+		cross_file=$(_meson_create_cross_file) || die "failed to write Meson cross file"
+		MESONARGS+=( --cross-file "${cross_file}" )
 	fi
 
 	# Handle quoted whitespace
@@ -416,7 +420,7 @@ meson_src_configure() {
 	python_export_utf8_locale
 
 	(
-		setup_meson_src_configure "$@"
+		setup_meson_src_configure "$@" || die -n
 		MESONARGS+=(
 			# Source directory
 			"${EMESON_SOURCE:-${S}}"

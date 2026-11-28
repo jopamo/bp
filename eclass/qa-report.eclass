@@ -41,12 +41,11 @@ _qa-report-domain-array-name() {
 _qa-report-domain-finding-count() {
 	local stage=$1
 	local domain=$2
-	local record record_stage record_domain severity code path message
+	local -i i end=${#_QA_REPORT_FINDINGS[@]}
 	local -i count=0
 
-	for record in "${_QA_REPORT_FINDINGS[@]}"; do
-		IFS='|' read -r record_stage record_domain severity code path message <<< "${record}"
-		[[ ${record_stage} == "${stage}" && ${record_domain} == "${domain}" ]] || continue
+	for (( i = 0; i < end; i += 6 )); do
+		[[ ${_QA_REPORT_FINDINGS[i]} == "${stage}" && ${_QA_REPORT_FINDINGS[i+1]} == "${domain}" ]] || continue
 		(( count += 1 ))
 	done
 
@@ -56,8 +55,8 @@ _qa-report-domain-finding-count() {
 _qa-report-print-domain() {
 	local stage=$1
 	local domain=$2
-	local record record_stage record_domain severity code path message
-	local entry count
+	local record_stage record_domain severity code path message entry count
+	local -i i end=${#_QA_REPORT_FINDINGS[@]}
 
 	einfo "  ${domain}:"
 
@@ -73,9 +72,12 @@ _qa-report-print-domain() {
 		return 0
 	fi
 
-	for record in "${_QA_REPORT_FINDINGS[@]}"; do
-		IFS='|' read -r record_stage record_domain severity code path message <<< "${record}"
-		[[ ${record_stage} == "${stage}" && ${record_domain} == "${domain}" ]] || continue
+	for (( i = 0; i < end; i += 6 )); do
+		[[ ${_QA_REPORT_FINDINGS[i]} == "${stage}" && ${_QA_REPORT_FINDINGS[i+1]} == "${domain}" ]] || continue
+		severity=${_QA_REPORT_FINDINGS[i+2]}
+		code=${_QA_REPORT_FINDINGS[i+3]}
+		path=${_QA_REPORT_FINDINGS[i+4]}
+		message=${_QA_REPORT_FINDINGS[i+5]}
 
 		if [[ -n ${path} ]]; then
 			einfo "    ${severity^^} ${code}: ${path}"
@@ -83,7 +85,9 @@ _qa-report-print-domain() {
 			einfo "    ${severity^^} ${code}"
 		fi
 
-		[[ -n ${message} ]] && einfo "         ${message}"
+		if [[ -n ${message} ]]; then
+			einfo "         ${message}"
+		fi
 	done
 }
 
@@ -179,7 +183,8 @@ qa-report-record() {
 	local message=$5
 
 	qa-report-domain-begin "${domain}"
-	_QA_REPORT_FINDINGS+=( "${_QA_REPORT_STAGE}|${domain}|${severity}|${code}|${path}|${message}" )
+	# Keep six fields per finding; paths and messages can contain separators and newlines.
+	_QA_REPORT_FINDINGS+=( "${_QA_REPORT_STAGE}" "${domain}" "${severity}" "${code}" "${path}" "${message}" )
 
 	case ${severity} in
 		report) (( _QA_REPORT_REPORTS += 1 )) ;;

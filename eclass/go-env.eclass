@@ -16,9 +16,11 @@ inherit flag-o-matic toolchain-funcs
 # @DESCRIPTION:
 # Set up CGO_* and GOARCH variables.
 go-env_set_compile_environment() {
+	local goarch
+	goarch=$(go-env_goarch) || die "go-env: unsupported Go target ${CTARGET:-${CHOST:-<unset>}}"
 	tc-export CC CXX PKG_CONFIG
 
-	export GOARCH="$(go-env_goarch)"
+	export GOARCH="${goarch}"
 	export CGO_CFLAGS="${CGO_CFLAGS:-${CFLAGS-}}"
 	export CGO_CPPFLAGS="${CGO_CPPFLAGS:-${CPPFLAGS-}}"
 	export CGO_CXXFLAGS="${CGO_CXXFLAGS:-${CXXFLAGS-}}"
@@ -30,32 +32,28 @@ go-env_set_compile_environment() {
 # @DESCRIPTION:
 # Convert a toolchain target to a GOARCH.
 go-env_goarch() {
-	local target arch cpu
+	local target cpu
 
 	target=${1:-${CTARGET:-${CHOST:-}}}
-	if [[ -n ${target} ]]; then
-		arch=$(tc-arch "${target}")
-	else
-		arch=$(tc-arch)
-	fi
 	cpu=${target%%-*}
 
-	case "${arch}" in
-		x86)	echo 386;;
-		loong)	echo loong64;;
-		*)
-			case "${cpu}" in
-				aarch64*be)	echo arm64be;;
-				arm64)		echo arm64;;
-				arm*b*)		echo armbe;;
-				mips64*l*)	echo mips64le;;
-				mips*l*)	echo mipsle;;
-				powerpc64le*)	echo ppc64le;;
-				arm64|s390x)	echo "${cpu}";;
-				mips64*|riscv64*|sparc64*) echo "${arch}64";;
-				*)		echo "${arch}";;
-			esac
-			;;
+	# Go architecture names differ from package-manager architecture names.
+	case ${cpu} in
+		i?86)			echo 386 ;;
+		x86_64|amd64)		echo amd64 ;;
+		aarch64*be|arm*b*)	return 1 ;;
+		aarch64|arm64)		echo arm64 ;;
+		arm*)			echo arm ;;
+		loongarch64|loong64)	echo loong64 ;;
+		mips64*l*)		echo mips64le ;;
+		mips64*)		echo mips64 ;;
+		mips*l*)		echo mipsle ;;
+		mips*)			echo mips ;;
+		powerpc64le|ppc64le)	echo ppc64le ;;
+		powerpc64|ppc64)	echo ppc64 ;;
+		riscv64*)		echo riscv64 ;;
+		s390x)			echo s390x ;;
+		*)			return 1 ;;
 	esac
 }
 

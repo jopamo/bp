@@ -38,8 +38,12 @@ _tc-getPROG() {
 	done
 
 	local search= prefix=${4-}
-	[[ -n ${prefix} ]] && search=$(type -p "${prefix}-${prog[0]}")
-	[[ -z ${search} && -n ${!tuple-} ]] && search=$(type -p "${!tuple}-${prog[0]}")
+	if [[ -n ${prefix} ]]; then
+		search=$(type -p "${prefix}-${prog[0]}") || :
+	fi
+	if [[ -z ${search} && -n ${!tuple-} ]]; then
+		search=$(type -p "${!tuple}-${prog[0]}") || :
+	fi
 	[[ -n ${search} ]] && prog[0]=${search##*/}
 
 	export "${var}=${prog[*]}"

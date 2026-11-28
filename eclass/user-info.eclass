@@ -18,9 +18,8 @@ egetent() {
 	[[ ${db} == passwd || ${db} == group ]] \
 		|| die "unsupported database '${db}'"
 
-	# If ROOT is /, ask nss + nscd; otherwise query the chroot's files.
+	# If ROOT is /, ask NSS without modifying the host's account cache.
 	if [[ -z ${root} || ${root} == "/" ]]; then
-		type -p nscd &>/dev/null && nscd -i "${db}" 2>/dev/null || true
 		getent "${db}" "${key}"
 	else
 		local file="${root%/}/etc/${db}"
@@ -45,11 +44,18 @@ egetent() {
 # --------------------------------------------------------------------
 # tiny helpers built on egetent
 # --------------------------------------------------------------------
-egetusername()   { [[ $# -eq 1 ]] || die; egetent passwd "$1" | cut -d: -f1; }
-egetgroupname()  { [[ $# -eq 1 ]] || die; egetent group  "$1" | cut -d: -f1; }
-egethome()       { [[ $# -eq 1 ]] || die; egetent passwd "$1" | cut -d: -f6; }
-egetshell()      { [[ $# -eq 1 ]] || die; egetent passwd "$1" | cut -d: -f7; }
-egetcomment()    { [[ $# -eq 1 ]] || die; egetent passwd "$1" | cut -d: -f5; }
+_egetent_field() {
+	[[ $# -eq 3 ]] || die "account field lookup requires exactly one key"
+	local entry
+	entry=$(egetent "$1" "$3") || return
+	cut -d: -f "$2" <<< "${entry}"
+}
+
+egetusername()   { _egetent_field passwd 1 "$@"; }
+egetgroupname()  { _egetent_field group  1 "$@"; }
+egethome()       { _egetent_field passwd 6 "$@"; }
+egetshell()      { _egetent_field passwd 7 "$@"; }
+egetcomment()    { _egetent_field passwd 5 "$@"; }
 
 # returns primary group + sorted supplementary groups, comma-separated
 egetgroups() {
@@ -58,7 +64,7 @@ egetgroups() {
 
 	if [[ -z ${root} || ${root} == "/" ]]; then
 		local groups_raw
-		groups_raw=$(id -G -n "${user}") || return
+		groups_raw=$(id -G -n -- "${user}") || return
 
 		local -a groups sorted
 		read -r -a groups <<< "${groups_raw}"
@@ -69,13 +75,14 @@ egetgroups() {
 		fi
 		echo
 	else
-		local passwd_entry pg pgname
+		local passwd_entry pg pgname supplementary
 		passwd_entry=$(egetent passwd "${user}") || return
+		user=${passwd_entry%%:*}
 		pg=$(cut -d: -f4 <<< "${passwd_entry}")
-		pgname=$(egetent group "${pg}" | cut -d: -f1) || return
+		pgname=$(egetgroupname "${pg}") || return
 
-		local -a sg=()
-		mapfile -t sg < <(
+		supplementary=$(
+			set -o pipefail
 			awk -F: -v user="${user}" -v primary="${pgname}" '
 				$1 != primary {
 					members = split($4, names, /,/)
@@ -86,10 +93,10 @@ egetgroups() {
 						}
 					}
 				}
-			' "${root%/}/etc/group" 2>/dev/null | LC_ALL=C sort
-		)
+			' "${root%/}/etc/group" | LC_ALL=C sort -u
+		) || return
 		printf '%s' "${pgname}"
-		[[ ${#sg[@]} -gt 0 ]] && printf ',%s' "${sg[@]}"
+		[[ -z ${supplementary} ]] || printf ',%s' "${supplementary//$'\n'/,}"
 		echo
 	fi
 }

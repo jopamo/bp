@@ -46,16 +46,19 @@ perl_set_version() {
 
 	debug-print "$FUNCNAME: perlinfo_done=${perlinfo_done}"
 	${perlinfo_done} && return 0
-	perlinfo_done=true
 
-	local f version install{{site,vendor}{arch,lib},archlib}
-	eval "$(perl -V:{version,install{{site,vendor}{arch,lib},archlib}} )"
+	local config version install{{site,vendor}{arch,lib},archlib}
+	config=$(perl -V:{version,install{{site,vendor}{arch,lib},archlib}}) ||
+		die "Failed to query Perl configuration"
+	eval "${config}" || die "Failed to read Perl configuration"
+	[[ -n ${version} ]] || die "Perl did not report its version"
 	PERL_VERSION=${version}
 	SITE_ARCH=${installsitearch}
 	SITE_LIB=${installsitelib}
 	ARCH_LIB=${installarchlib}
 	VENDOR_LIB=${installvendorlib}
 	VENDOR_ARCH=${installvendorarch}
+	perlinfo_done=true
 }
 
 # @FUNCTION: perl_delete_localpod
@@ -140,6 +143,12 @@ perl_fix_permissions() {
 	fperms -R u+w /
 }
 
+_perl_strip_image_prefix() {
+	local prefix="${D%/}/"
+	[[ ${prefix} != / ]] || die "Perl install image is unset or is the filesystem root"
+	IMAGE_PREFIX="${prefix}" perl -pi -e 's{\Q$ENV{IMAGE_PREFIX}\E}{/}g' -- "$1" || die
+}
+
 # @FUNCTION: perl_fix_packlist
 # @DESCRIPTION:
 # Look through ${D} for .packlist text files containing the temporary installation
@@ -157,7 +166,7 @@ perl_fix_packlist() {
 			einfo "Fixing packlist file /${f#${D}}"
 
 			# remove the temporary build dir path
-			sed -i -e "s:${D}/:/:g" "${f}" || die
+			_perl_strip_image_prefix "${f}"
 
 			# remove duplicate entries
 			sort -u "${f}" > "${packlist_temp}" || die
@@ -189,8 +198,10 @@ perl_remove_temppath() {
 
 	find "${D}" -type f -not -name '*.so' -print0 | while read -rd '' f ; do
 		if file "${f}" | grep -q -i " text" ; then
-			grep -q "${D}" "${f}" && ewarn "QA: File contains a temporary path ${f}"
-			sed -i -e "s:${D}/:/:g" "${f}" || die
+			if grep -Fq -- "${D%/}/" "${f}"; then
+				ewarn "QA: File contains a temporary path ${f}"
+				_perl_strip_image_prefix "${f}"
+			fi
 		fi
 	done
 }

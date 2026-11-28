@@ -1,0 +1,363 @@
+diff --git a/Makefile.am b/Makefile.am
+index 52e0047..b9212d0 100644
+--- a/Makefile.am
++++ b/Makefile.am
+@@ -120,7 +120,7 @@ bootstrap_edit  = $(SED) \
+ ## would rerun configure on every invocation, so now we manually
+ ## check the version numbers from the build rule when necessary.
+ $(ltversion_m4): $(ltversion_in) $(dotversion)
+-	@$(rebuild); \
++	@set -e; $(rebuild); \
+ 	if test -f '$@'; then \
+ 	  eval `'$(SED)' -n '/^macro_revision=/p' '$@'`; \
+ 	  test "x$$macro_revision" = "x$$revision" && rebuild=false; \
+@@ -129,7 +129,9 @@ $(ltversion_m4): $(ltversion_in) $(dotversion)
+ 	  case $$prereq in *.version);; *) rebuild=:;; esac; \
+ 	done; \
+ 	if $$rebuild; then \
+-	  rm -f '$@'; \
++	  tmp=$$(mktemp '$@.XXXXXX'); \
++	  trap 'rm -f -- "$$tmp"' 0; \
++	  trap 'exit 1' HUP INT TERM; \
+ 	  if test -d '$(srcdir)/.git' && git --version >/dev/null 2>&1; then \
+ 	    $(git_commit_count) > '$(srcdir)/.serial'; \
+ 	  fi; \
+@@ -137,8 +139,9 @@ $(ltversion_m4): $(ltversion_in) $(dotversion)
+ 	  if test 0 = '$(AM_DEFAULT_VERBOSITY)' && test 1 != '$(V)'; \
+ 	    then echo "  GEN     " $@; \
+ 	  else echo $(bootstrap_edit) "'$(ltversion_in)' > '$@'"; fi; \
+-	  $(bootstrap_edit) '$(ltversion_in)' > '$@'; \
+-	  chmod a-w '$@'; \
++	  $(bootstrap_edit) '$(ltversion_in)' > "$$tmp"; \
++	  chmod 0444 "$$tmp"; \
++	  mv -f -- "$$tmp" '$@'; \
+ 	fi
+ 
+ ## And for similar reasons, ltmain.sh can't be built from config.status.
+@@ -152,7 +155,7 @@ $(ltversion_m4): $(ltversion_in) $(dotversion)
+ ##           distcheck (at least) by rebuilding ltmain.sh in the source
+ ##           tree whenever config.status regenerates the Makefile.
+ $(ltmain_sh): $(ltmain_in) $(dotversion)
+-	@$(rebuild); \
++	@set -e; $(rebuild); \
+ 	if test -f '$@'; then \
+ 	  eval `'$(SED)' -n '/^package_revision=/p' '$@'`; \
+ 	  test "x$$package_revision" = "x$$revision" && rebuild=false; \
+@@ -161,12 +164,17 @@ $(ltmain_sh): $(ltmain_in) $(dotversion)
+ 	  case $$prereq in *.version);; *) rebuild=:;; esac; \
+ 	done; \
+ 	if $$rebuild; then \
+-	  rm -f '$@'; \
++	  tmpdir=$$(mktemp -d '$@.XXXXXX'); \
++	  trap 'rm -rf -- "$$tmpdir"' 0; \
++	  trap 'exit 1' HUP INT TERM; \
+ 	  if test 0 = '$(AM_DEFAULT_VERBOSITY)' && test 1 != '$(V)'; \
+ 	    then echo "  GEN     " $@; \
+ 	  else echo "$(inline_source) '$(ltmain_in)' |" $(bootstrap_edit) "> '$@'"; fi; \
+-	  $(SCRIPT_ENV) '$(inline_source)' '$(ltmain_in)' | $(bootstrap_edit) > '$@'; \
+-	  chmod a-w '$@'; \
++	  $(SCRIPT_ENV) '$(inline_source)' '$(ltmain_in)' > "$$tmpdir/inlined"; \
++	  $(bootstrap_edit) "$$tmpdir/inlined" > "$$tmpdir/ltmain.sh"; \
++	  $(SHELL) -n "$$tmpdir/ltmain.sh"; \
++	  chmod a-w "$$tmpdir/ltmain.sh"; \
++	  mv -f -- "$$tmpdir/ltmain.sh" '$@'; \
+ 	fi
+ 
+ lt_Makefile_am	= $(srcdir)/$(ltdl_dir)/Makefile.am
+@@ -174,9 +182,11 @@ lt_Makefile_in	= $(srcdir)/$(ltdl_dir)/Makefile.in
+ ltdl_mk		= $(srcdir)/$(ltdl_dir)/ltdl.mk
+ 
+ $(lt_Makefile_am): $(ltdl_mk)
+-	$(AM_V_at)rm -f '$@'
+-	$(AM_V_GEN)( '$(SED)' -n '1,/^.. DO NOT REMOVE THIS LINE -- /p' \
+-	      '$(ltdl_mk)'; \
++	$(AM_V_GEN)set -e; \
++	  tmpdir=$$(mktemp -d '$@.XXXXXX'); \
++	  trap 'rm -rf -- "$$tmpdir"' 0; \
++	  trap 'exit 1' HUP INT TERM; \
++	  '$(SED)' -n '1,/^.. DO NOT REMOVE THIS LINE -- /p' '$(ltdl_mk)' > "$$tmpdir/combined"; \
+ 	  { echo 'ACLOCAL_AMFLAGS = -I ../m4'; \
+ 	    echo 'AUTOMAKE_OPTIONS = foreign'; \
+ 	    echo 'AM_CPPFLAGS ='; \
+@@ -189,15 +199,17 @@ $(lt_Makefile_am): $(ltdl_mk)
+ 	    echo 'EXTRA_DIST ='; \
+ 	    echo 'CLEANFILES ='; \
+ 	    echo 'MOSTLYCLEANFILES ='; \
+-	  }; \
++	  } >> "$$tmpdir/combined"; \
+ 	  '$(SED)' -n '/^.. DO NOT REMOVE THIS LINE -- /,$$p' \
+-	      '$(ltdl_mk)' \
+-	    |'$(SED)' -e 's|libltdl_||; s|libltdl/||; s|: libltdl/|: |' \
++	      '$(ltdl_mk)' > "$$tmpdir/tail"; \
++	  '$(SED)' -e 's|libltdl_||; s|libltdl/||; s|: libltdl/|: |' \
+ 	      -e '/^[	 ]*-I\$$(srcdir)\/libltdl -Ilibltdl \\/d' \
+-	      -e 's|\$$(libltdl_|$$(|' \
+-	) |'$(SED)' -e '/^.. DO NOT REMOVE THIS LINE -- /d' \
+-	      -e '1s,^\(.. Makefile.\)inc.*,\1am -- Process this file with automake to produce Makefile.in,' > '$@'
+-	$(AM_V_at)chmod a-w '$@'
++	      -e 's|\$$(libltdl_|$$(|' "$$tmpdir/tail" >> "$$tmpdir/combined"; \
++	  '$(SED)' -e '/^.. DO NOT REMOVE THIS LINE -- /d' \
++	      -e '1s,^\(.. Makefile.\)inc.*,\1am -- Process this file with automake to produce Makefile.in,' \
++	    "$$tmpdir/combined" > "$$tmpdir/Makefile.am"; \
++	  chmod a-w "$$tmpdir/Makefile.am"; \
++	  mv -f -- "$$tmpdir/Makefile.am" '$@'
+ 
+ ## Document the make macros that are needed to build bootstrap-deps
+ ## dependencies when called from 'bootstrap' (developer's machine),
+@@ -532,12 +544,17 @@ install-data-local: $(lt_Makefile_in) install-scripts-local
+ .PHONY: install-scripts-local
+ install-scripts-local: $(lt_Makefile_in)
+ ## Inline helper-scripts for installed libtoolize script
+-	@p=`echo libtoolize |sed -e '$(transform)'`; \
++	@set -e; p=`echo libtoolize |sed -e '$(transform)'`; \
+ 	echo " $(SCRIPT_ENV) '$(inline_source)' libtoolize > '$(DESTDIR)$(bindir)/$$p'"; \
+ 	d=`echo "$(DESTDIR)$(bindir)/$$p" |$(SED) 's|[^/]*$$||'`; \
+ 	test -d "$$d" || $(mkinstalldirs) "$$d"; \
+-	$(SCRIPT_ENV) '$(inline_source)' libtoolize > "$(DESTDIR)$(bindir)/$$p"; \
+-	chmod a+x "$(DESTDIR)$(bindir)/$$p"
++	tmp=$$(mktemp "$(DESTDIR)$(bindir)/$$p.XXXXXX"); \
++	trap 'rm -f -- "$$tmp"' 0; \
++	trap 'exit 1' HUP INT TERM; \
++	$(SCRIPT_ENV) '$(inline_source)' libtoolize > "$$tmp"; \
++	$(SHELL) -n "$$tmp"; \
++	chmod 0755 "$$tmp"; \
++	mv -f -- "$$tmp" "$(DESTDIR)$(bindir)/$$p"
+ 
+ 
+ ## ------------- ##
+diff --git a/bootstrap b/bootstrap
+index c214457..2aab075 100755
+--- a/bootstrap
++++ b/bootstrap
+@@ -3719,14 +3719,21 @@ Please add bootstrap to your gnulib_modules list in
+ 'bootstrap.conf', so that I can tell you when there are
+ updates available."
+     else
+-      rm -f bootstrap.new
+-      $build_aux/inline-source $build_aux/bootstrap.in > bootstrap.new
++      (
++        tmp=$(mktemp ./bootstrap.new.XXXXXX) || exit $?
++        trap 'rm -f -- "$tmp"' 0
++        trap 'exit 1' HUP INT TERM
++        "$build_aux/inline-source" "$build_aux/bootstrap.in" > "$tmp" || exit $?
++        ${CONFIG_SHELL-/bin/sh} -n "$tmp" || exit $?
++        if func_cmp_s "$progpath" "$tmp"; then
++          rm -f bootstrap.new || exit $?
++          func_verbose "bootstrap script up to date"
++        else
++          chmod 555 "$tmp" && mv -f -- "$tmp" bootstrap.new || exit $?
++        fi
++      ) || func_fatal_error "failed to regenerate bootstrap.new"
+ 
+-      if func_cmp_s "$progpath" bootstrap.new; then
+-        rm -f bootstrap.new
+-	func_verbose "bootstrap script up to date"
+-      else
+-        chmod 555 bootstrap.new
++      if test -f bootstrap.new; then
+         func_warning upgrade "\
+ An updated bootstrap script has been generated for you in
+ 'bootstrap.new'.  After you've verified that you want
+diff --git a/bootstrap.conf b/bootstrap.conf
+index 66b3f16..f3471b8 100644
+--- a/bootstrap.conf
++++ b/bootstrap.conf
+@@ -205,7 +205,7 @@ libtool_build_prerequisites ()
+       echo 'am__v_at_0 = @'
+ 
+       $SED '/^if /,/^endif$/d;/^else$/,/^endif$/d;/^include /d' $makes
+-    } > Makefile
++    } > Makefile || { rm -f Makefile; exit $EXIT_FAILURE; }
+ 
+     # Building distributed files from configure is bad for automake, so we
+     # generate them here, and have Makefile rules to keep them up to date.
+@@ -213,11 +213,10 @@ libtool_build_prerequisites ()
+         AM_DEFAULT_VERBOSITY=0 `$opt_verbose && echo V=1` \
+         PACKAGE='$package' PACKAGE_BUGREPORT='$package_bugreport' \
+         PACKAGE_NAME='$package_name' PACKAGE_URL='$package_url' \
+-        SED='$SED' srcdir=. VERSION='$package_version'"
+-    status=$?
++        SED='$SED' srcdir=. VERSION='$package_version'" \
++        'status=$_G_status; rm -f Makefile; exit "$status"'
+ 
+-    rm -f Makefile
+-    test 0 -eq "$status" ||exit $EXIT_FAILURE
++    rm -f Makefile || exit $EXIT_FAILURE
+ }
+ func_add_hook func_gnulib_tool libtool_build_prerequisites
+ 
+diff --git a/gl-mod/bootstrap/build-aux/bootstrap.in b/gl-mod/bootstrap/build-aux/bootstrap.in
+index caaa079..e7f83f6 100755
+--- a/gl-mod/bootstrap/build-aux/bootstrap.in
++++ b/gl-mod/bootstrap/build-aux/bootstrap.in
+@@ -1084,14 +1084,21 @@ Please add bootstrap to your gnulib_modules list in
+ 'bootstrap.conf', so that I can tell you when there are
+ updates available."
+     else
+-      rm -f bootstrap.new
+-      $build_aux/inline-source $build_aux/bootstrap.in > bootstrap.new
++      (
++        tmp=$(mktemp ./bootstrap.new.XXXXXX) || exit $?
++        trap 'rm -f -- "$tmp"' 0
++        trap 'exit 1' HUP INT TERM
++        "$build_aux/inline-source" "$build_aux/bootstrap.in" > "$tmp" || exit $?
++        ${CONFIG_SHELL-/bin/sh} -n "$tmp" || exit $?
++        if func_cmp_s "$progpath" "$tmp"; then
++          rm -f bootstrap.new || exit $?
++          func_verbose "bootstrap script up to date"
++        else
++          chmod 555 "$tmp" && mv -f -- "$tmp" bootstrap.new || exit $?
++        fi
++      ) || func_fatal_error "failed to regenerate bootstrap.new"
+ 
+-      if func_cmp_s "$progpath" bootstrap.new; then
+-        rm -f bootstrap.new
+-	func_verbose "bootstrap script up to date"
+-      else
+-        chmod 555 bootstrap.new
++      if test -f bootstrap.new; then
+         func_warning upgrade "\
+ An updated bootstrap script has been generated for you in
+ 'bootstrap.new'.  After you've verified that you want
+diff --git a/gl-mod/bootstrap/build-aux/inline-source b/gl-mod/bootstrap/build-aux/inline-source
+index e7ef69e..b5fe11a 100755
+--- a/gl-mod/bootstrap/build-aux/inline-source
++++ b/gl-mod/bootstrap/build-aux/inline-source
+@@ -61,94 +61,50 @@ func_options ${1+"$@"}
+ eval set dummy "$func_options_result"; shift
+ 
+ 
+-## -------------------- ##
+-## Resource management. ##
+-## -------------------- ##
+-
+-# require_AWK
+-# -----------
+-# Search for a "not hopeless" awk.
+-require_AWK=func_require_AWK
+-func_require_AWK ()
+-{
+-    $debug_cmd
+-
+-    test -n "$AWK" || {
+-      # Find the first executable in the list.
+-      for _G_prog in gawk mawk nawk awk
+-      do
+-        require_AWK_IFS=$IFS
+-	IFS=${PATH_SEPARATOR-:}
+-	for _G_dir in $PATH
+-        do
+-	  IFS=$require_AWK_IFS
+-          if test -f "$_G_dir/$_G_prog" && test -x "$_G_dir/$_G_prog"
+-	  then
+-	    AWK=$_G_dir/$_G_prog
+-            break 2
+-          fi
+-        done
+-	IFS=$require_AWK_IFS
+-      done
+-    }
+-
+-    test -n "$AWK" || func_fatal_error "\
+-Please install GNU Awk, or 'export AWK=/path/to/gnu/awk'."
+-
+-    func_verbose "found '$AWK'."
+-
+-    require_AWK=:
+-}
+-
+-
+-## --------------- ##
+-## Core functions. ##
+-## --------------- ##
+-
+-# func_include LINE
+-# -----------------
+-# Output the contents of file included by LINE.
++# Recursively scan literal include directives without evaluating the source.
++# A subshell keeps each file's loop variables and input redirection private.
+ func_include ()
+-{
+-    $require_AWK
+-
+-    test -f "$1" \
+-        || func_fatal_error "file '$1' not found"
+-
+-    _G_scriptdir=`echo "$1" |$SED 's|[^/]*$||'`
+-    test -n "$_G_scriptdir" || _G_scriptdir="./"
+-
+-    $AWK '
+-        BEGIN { magic = '${_RECURSE_MAGIC-0}'; }
+-
+-        /^#!/ && magic == 0 {
+-            print $0;
+-            print "## DO NOT EDIT - This file generated from '$1'";
+-            print "##               by '$progname' v'$scriptversion'";
+-            magic++;
+-            next;
+-        }
+-
+-        /^\. ['\''"].*['\''"]$/ {
+-            file = substr ($2, 2, length ($2) -2);
+-	    system (sprintf ("env _RECURSE_MAGIC=%d '$progpath' %s", magic, file));
+-            next;
+-        }
+-
+-        /^\. `echo [^`]*`['\''"][^'\''"]*['\''"]$/ {
+-            tail = substr ($0, match ($0, /`['\''"]/));
+-	    file = substr (tail, 3, length (tail) -3);
+-	    system (sprintf ("env _RECURSE_MAGIC=%d '$progpath' '"$_G_scriptdir"'%s", magic, file));
+-            next;
+-        }
+-
+-        { print; }
+-    ' < "$1"
+-}
+-
+-func_include "$1"
+-
+-exit 0
++(
++    file=$1
++    depth=$2
++    test "$depth" -lt 64 || func_fatal_error "too many nested includes at '$file'"
++    test -f "$file" || func_fatal_error "file '$file' not found"
++    case $file in
++      */*) scriptdir=${file%/*}/ ;;
++      *)   scriptdir=./ ;;
++    esac
++
++    while IFS= read -r line || test -n "$line"; do
++      case $line in
++        '#!'*)
++          if test "$depth" = 0; then
++            printf '%s\n' "$line" \
++              "## DO NOT EDIT - This file generated from $file" \
++              "##               by $progname v$scriptversion" || exit $?
++            depth=1
++            continue
++          fi ;;
++        '. `echo '*'`'[\"\']*[\"\']|'. '[\"\']*[\"\'])
++          include=${line#'. '}
++          include_dir=
++          case $include in
++            '`'*) include=${include##*'`'}; include_dir=$scriptdir ;;
++          esac
++          case $include in
++            \"*\") include=${include#\"}; include=${include%\"} ;;
++            \'*\') include=${include#\'}; include=${include%\'} ;;
++            *) printf '%s\n' "$line" || exit $?; continue ;;
++          esac
++          func_include "$include_dir$include" "$((depth + 1))" || exit $?
++          continue ;;
++      esac
++      printf '%s\n' "$line" || exit $?
++    done < "$file"
++)
++
++test "$#" = 1 || func_fatal_error "expected one source file"
++func_include "$1" 0
++exit $?
+ 
+ # Local variables:
+ # mode: shell-script

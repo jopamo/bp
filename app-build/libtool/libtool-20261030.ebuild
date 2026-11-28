@@ -77,6 +77,7 @@ src_prepare() {
 	eapply "${FILESDIR}/libtool-subproject-macro-path.patch"
 	eapply "${FILESDIR}/libtool-test-fixtures.patch"
 	eapply "${FILESDIR}/libtool-template-as-needed.patch"
+	eapply "${FILESDIR}/libtool-bootstrap-without-awk-system.patch"
 
 	sed -i '/^AM_INIT_AUTOMAKE/a AM_MAINTAINER_MODE([disable])' configure.ac || die
 	sed -i '/^AM_INIT_AUTOMAKE/a AM_MAINTAINER_MODE([disable])' libltdl/configure.ac || die

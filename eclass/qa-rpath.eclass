@@ -20,7 +20,8 @@ _qa-rpath-split() {
 	[[ -n ${value} ]] || return 0
 
 	local IFS=':'
-	read -r -a out_ref <<< "${value}"
+	# Keep a trailing empty entry when the policy explicitly allows it.
+	read -r -d '' -a out_ref < <(printf '%s:\0' "${value}")
 }
 
 _qa-rpath-join() {

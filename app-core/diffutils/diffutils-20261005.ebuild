@@ -58,6 +58,8 @@ src_configure() {
 
 src_install() {
 	default
+	# BX owns the public cmp command. Keep GNU cmp in the build for make check.
+	rm -f "${ED}/usr/bin/cmp" "${ED}/usr/share/man/man1/cmp.1" || die
 	qa-policy-install
 }
 

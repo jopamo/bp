@@ -230,6 +230,10 @@ udev_newrules() {
 	)
 }
 
+_doins_sh_quote() {
+	printf "'%s'" "${1//\'/\'\\\'\'}"
+}
+
 make_wrapper() {
 	local wrapper=${1-}     # installed name
 	local bin=${2-}         # command to exec (default = wrapper)
@@ -258,7 +262,7 @@ make_wrapper() {
 
 	if [[ -n ${libdir} ]]; then
 		local IFS=:
-		read -r -a raw_libdirs <<< "${libdir}"
+		read -r -d '' -a raw_libdirs < <(printf '%s\0' "${libdir}")
 	fi
 
 	for raw_libdir in "${raw_libdirs[@]}"; do
@@ -280,19 +284,18 @@ make_wrapper() {
 		printf '%s\n' '#!/bin/sh'
 
 		if [[ ${#script_libdirs[@]} -gt 0 ]]; then
+			printf 'wrapper_ld_library_path=\nfor new_path in'
+			for raw_libdir in "${script_libdirs[@]}"; do
+				printf ' '
+				_doins_sh_quote "${raw_libdir}"
+			done
+			printf '; do\n'
 			cat <<'SH'
-wrapper_ld_library_path=
-while IFS= read -r new_path; do
-	[ -n "${new_path}" ] || continue
 	case ":${wrapper_ld_library_path}:${LD_LIBRARY_PATH:-}:" in
 		*:"${new_path}":*) ;;
 		*) wrapper_ld_library_path="${wrapper_ld_library_path:+${wrapper_ld_library_path}:}${new_path}" ;;
 	esac
-done <<'WRAPPER_LD_PATHS'
-SH
-			printf '%s\n' "${script_libdirs[@]}"
-			cat <<'SH'
-WRAPPER_LD_PATHS
+done
 if [ -n "${wrapper_ld_library_path}" ]; then
 	LD_LIBRARY_PATH="${wrapper_ld_library_path}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
 	export LD_LIBRARY_PATH
@@ -302,15 +305,10 @@ SH
 
 		# optional working directory
 		if [[ -n ${script_chdir} ]]; then
-			printf 'cd "%s" || exit 1\n' "${script_chdir}"
+			printf 'cd %s || exit 1\n' "$(_doins_sh_quote "${script_chdir}")"
 		fi
 
-		# exec target (prefix absolute path with EPREFIX if needed)
-		if [[ ${bin} == /* ]]; then
-			printf 'exec "%s" "$@"\n' "${script_bin}"
-		else
-			printf 'exec %s "$@"\n' "${script_bin}"
-		fi
+		printf 'exec %s "$@"\n' "$(_doins_sh_quote "${script_bin}")"
 	) > "${tmpwrapper}" || die
 
 	chmod 0755 "${tmpwrapper}" || die

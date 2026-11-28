@@ -22,18 +22,17 @@ _OUT_OF_SOURCE_UTILS_ECLASS=1
 # Run the given command in the directory pointed by BUILD_DIR.
 run_in_build_dir() {
 	debug-print-function ${FUNCNAME} "${@}"
-	local ret
+	local ret=0
 
 	[[ ${#} -eq 0 ]] && die "${FUNCNAME}: no command specified."
 	[[ -z ${BUILD_DIR:-} ]] && die "${FUNCNAME}: BUILD_DIR not set."
 
-	mkdir -p "${BUILD_DIR}" || die
-	pushd "${BUILD_DIR}" >/dev/null || die
-	"${@}"
-	ret=${?}
+	mkdir -p -- "${BUILD_DIR}" || die
+	pushd -- "${BUILD_DIR}" >/dev/null || die
+	"${@}" || ret=$?
 	popd >/dev/null || die
 
-	return ${ret}
+	return "${ret}"
 }
 
 fi

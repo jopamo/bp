@@ -78,7 +78,8 @@ if [[ -z ${_GNUCONFIG_ECLASS:-} ]]; then
 	}
 
 	# @FUNCTION: gnuconfig_findnewest
-	# Searches known system directories for config.sub with the highest timestamp.
+	# Searches known system directories for a complete pair, ranked by the
+	# timestamp in config.sub.
 	# Returns the path of that directory.
 	gnuconfig_findnewest() {
 		local candidate timestamp best= best_timestamp= LC_ALL=C
@@ -86,17 +87,20 @@ if [[ -z ${_GNUCONFIG_ECLASS:-} ]]; then
 			"${BROOT}/usr/share/misc/config.sub" \
 			"${BROOT}/usr/share/gnuconfig/config.sub" \
 			"${BROOT}"/usr/share/automake*/config.sub \
-			"${BROOT}/usr/share/libtool/config.sub"; do
-			[[ -r ${candidate} ]] || continue
+			"${BROOT}/usr/share/libtool/config.sub" \
+			"${BROOT}/usr/share/libtool/build-aux/config.sub"; do
+			local dir=${candidate%/*}
+			[[ -f ${candidate} && -r ${candidate} &&
+				-f ${dir}/config.guess && -r ${dir}/config.guess ]] || continue
 			timestamp=$(sed -n "s/^timestamp='\([^']*\)'$/\1/p" "${candidate}" 2>/dev/null) || continue
 			[[ ${timestamp} =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || continue
 			if [[ ${timestamp} > ${best_timestamp} ]]; then
 				best_timestamp=${timestamp}
-				best=${candidate%/*}
+				best=${dir}
 			fi
 		done
 
-		[[ -n "${best}" ]] || die "No valid config.sub found in standard gnuconfig directories"
+		[[ -n "${best}" ]] || die "No usable config.guess/config.sub pair found in standard gnuconfig directories"
 		printf '%s\n' "${best}"
 	}
 

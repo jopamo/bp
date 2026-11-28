@@ -37,7 +37,10 @@ DEPEND="
 "
 BDEPEND="app-dev/pkgconf"
 
-PATCHES=( "${FILESDIR}/x86_64-half-float-retval.patch" )
+PATCHES=(
+	"${FILESDIR}/known-dwarf-portable-awk.patch"
+	"${FILESDIR}/x86_64-half-float-retval.patch"
+)
 
 src_prepare() {
 	filter-flags -flto*

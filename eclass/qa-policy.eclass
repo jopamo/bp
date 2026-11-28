@@ -328,7 +328,7 @@ _qa-policy-validate-config() {
 }
 
 _qa-policy-discover-installed-files() {
-	local input file rel
+	local input file rel fd find_pid
 	local -a inputs=()
 	local -a found=()
 
@@ -346,7 +346,12 @@ _qa-policy-discover-installed-files() {
 	for input in "${inputs[@]}"; do
 		if [[ -d ${input} ]]; then
 			QA_DISCOVER_ROOTS+=( "${input%/}" )
-			mapfile -d '' -t found < <(find -H "${input}" \( -type f -o -type l \) -print0)
+			exec {fd}< <(find -H "${input}" \( -type f -o -type l \) -print0) ||
+				die "qa-policy: cannot open file list for ${input}"
+			find_pid=$!
+			mapfile -u "${fd}" -d '' -t found || die "qa-policy: cannot read file list for ${input}"
+			exec {fd}<&-
+			wait "${find_pid}" || die "qa-policy: cannot discover installed files under ${input}"
 			QA_DISCOVER_ALL_FILES+=( "${found[@]}" )
 		elif [[ -L ${input} || -f ${input} ]]; then
 			QA_DISCOVER_ALL_FILES+=( "${input}" )
@@ -627,8 +632,16 @@ _qa-policy-print-footer() {
 	:
 }
 
+_qa-policy-enabled() {
+	case ${QA_POLICY_ENABLE:-1} in
+		0) return 1 ;;
+		1) return 0 ;;
+		*) die "qa-policy: QA_POLICY_ENABLE must be 0 or 1, got ${QA_POLICY_ENABLE}" ;;
+	esac
+}
+
 qa-policy-configure() {
-	[[ ${QA_POLICY_ENABLE:-1} == 1 ]] || return 0
+	_qa-policy-enabled || return 0
 
 	_qa-policy-init
 	_qa-policy-validate-config
@@ -636,12 +649,12 @@ qa-policy-configure() {
 }
 
 qa-policy-compile() {
-	[[ ${QA_POLICY_ENABLE:-1} == 1 ]] || return 0
+	_qa-policy-enabled || return 0
 	return 0
 }
 
 qa-policy-install() {
-	[[ ${QA_POLICY_ENABLE:-1} == 1 ]] || return 0
+	_qa-policy-enabled || return 0
 
 	_qa-policy-init
 	_qa-policy-validate-config

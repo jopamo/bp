@@ -514,18 +514,17 @@ python_gen_any_dep() {
 		shift
 	fi
 
-	local i PYTHON_PKG_DEP out=
+	local i PYTHON_ANY_PKG_DEP out=
 	_python_verify_patterns "${@}"
 	for i in "${_PYTHON_SUPPORTED_IMPLS[@]}"; do
 		if _python_impl_matches "${i}" "${@}"; then
 			local PYTHON_USEDEP="python_targets_${i}(-)"
 			local PYTHON_SINGLE_USEDEP="python_single_target_${i}(-)"
-			_python_export "${i}" PYTHON_PKG_DEP
+			_python_export "${i}" PYTHON_ANY_PKG_DEP
 
 			local i_depstr=${depstr//\$\{PYTHON_USEDEP\}/${PYTHON_USEDEP}}
 			i_depstr=${i_depstr//\$\{PYTHON_SINGLE_USEDEP\}/${PYTHON_SINGLE_USEDEP}}
-			# note: need to strip '=' slot operator for || deps
-			out="( ${PYTHON_PKG_DEP/=} ${i_depstr} ) ${out}"
+			out="( ${PYTHON_ANY_PKG_DEP} ${i_depstr} ) ${out}"
 		fi
 	done
 	echo "|| ( ${out})"

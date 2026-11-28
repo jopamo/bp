@@ -439,21 +439,23 @@ _python_export() {
 				export PYTHON_CONFIG=${val}
 				debug-print "${FUNCNAME}: PYTHON_CONFIG = ${PYTHON_CONFIG}"
 				;;
-			PYTHON_PKG_DEP)
-				local d
+			PYTHON_PKG_DEP|PYTHON_ANY_PKG_DEP)
+				local dep slot_operator=
 				case ${impl} in
 					python*)
-						PYTHON_PKG_DEP="app-lang/python:${impl#python}${PYTHON_REQ_USE:+[${PYTHON_REQ_USE}]}"
+						dep="app-lang/python:${impl#python}"
 						;;
 					pypy3.*)
-						PYTHON_PKG_DEP="app-lang/pypy:${impl#pypy}=${PYTHON_REQ_USE:+[${PYTHON_REQ_USE}]}"
+						dep="app-lang/pypy:${impl#pypy}"
+						# Slot operators are not permitted in any-of groups.
+						[[ ${var} != PYTHON_PKG_DEP ]] || slot_operator='='
 						;;
 					*)
 						die "Invalid implementation: ${impl}"
 				esac
 
-				export PYTHON_PKG_DEP
-				debug-print "${FUNCNAME}: PYTHON_PKG_DEP = ${PYTHON_PKG_DEP}"
+				export "${var}=${dep}${slot_operator}${PYTHON_REQ_USE:+[${PYTHON_REQ_USE}]}"
+				debug-print "${FUNCNAME}: ${var} = ${!var}"
 				;;
 			PYTHON_SCRIPTDIR)
 				local dir

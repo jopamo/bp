@@ -145,15 +145,17 @@ fi
 # @DESCRIPTION:
 # Set the desired working dir for a function or command.
 cmake_run_in() {
-	if [[ -z ${2} ]]; then
+	if [[ $# -lt 2 || -z $2 ]]; then
 		die "${FUNCNAME[0]} must be passed at least two arguments"
 	fi
 
-	[[ -e ${1} ]] || die "${FUNCNAME[0]}: Nonexistent path: ${1}"
+	[[ -d $1 ]] || die "${FUNCNAME[0]}: Not a directory: $1"
 
-	pushd ${1} > /dev/null || die
-		"${@:2}"
+	local status=0
+	pushd -- "$1" > /dev/null || die
+	"${@:2}" || status=$?
 	popd > /dev/null || die
+	return "${status}"
 }
 
 # @FUNCTION: cmake_comment_add_subdirectory

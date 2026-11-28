@@ -64,14 +64,14 @@ font_fontconfig() {
 	done
 }
 
-font_cleanup_dirs() {
-	local gen="encodings.dir fonts.alias fonts.cache-1 fonts.dir fonts.scale" d
+font_cleanup_dirs() (
+	local gen="encodings.dir fonts.alias fonts.cache-1 fonts.dir fonts.scale" d f g
+	shopt -s dotglob nullglob
 	ebegin "Removing empty-generated font dirs"
 	while IFS= read -rd '' d; do
 		local candidate=false otherfile=false
 		for f in "$d"/*; do
-			[[ -e $f || -L $f ]] || continue
-			if has ${f##*/} ${gen}; then
+			if has "${f##*/}" ${gen}; then
 				candidate=true
 			else
 				otherfile=true
@@ -84,9 +84,9 @@ font_cleanup_dirs() {
 			done
 			find "$d" -maxdepth 0 -type d -empty -delete
 		fi
-	done < <(find -L "${EROOT}"/usr/share/fonts/ -type d -print0)
+	done < <(find -P "${EROOT%/}/usr/share/fonts" -type d -print0)
 	eend 0
-}
+)
 
 font_src_install() {
 	local dir suffix

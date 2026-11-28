@@ -61,6 +61,15 @@ if [[ -z ${_CARGO_VENDOR_ECLASS} ]]; then
 		printf '%s' "${value}"
 	}
 
+	_cargo_sha256() {
+		local digest
+		# Hash stdin so the output is independent of sha256sum's filename escaping.
+		digest=$(sha256sum < "${1}") || return 1
+		digest=${digest%%[[:space:]]*}
+		[[ ${digest} =~ ^[0-9a-f]{64}$ ]] || return 1
+		printf '%s\n' "${digest}"
+	}
+
 	_cargo_write_checksum_file() {
 		local crate_dir=$1
 		local package_checksum=$2
@@ -71,7 +80,7 @@ if [[ -z ${_CARGO_VENDOR_ECLASS} ]]; then
 
 			while IFS= read -r -d '' file; do
 				rel_path=${file#"${crate_dir}/"}
-				file_checksum=$(sha256sum "${file}" | awk '{print $1}') || die
+				file_checksum=$(_cargo_sha256 "${file}") || die "failed hashing ${file}"
 
 				(( first )) || printf ','
 				first=0
@@ -106,7 +115,7 @@ if [[ -z ${_CARGO_VENDOR_ECLASS} ]]; then
 			tar -C "${ECARGO_VENDOR}" -xzf "${crate_file}" || die "failed unpacking ${crate_file}"
 			[[ -d ${crate_dir} ]] || die "expected unpacked crate directory: ${crate_dir}"
 
-			package_checksum=$(sha256sum "${crate_file}" | awk '{print $1}') || die
+			package_checksum=$(_cargo_sha256 "${crate_file}") || die "failed hashing ${crate_file}"
 			_cargo_write_checksum_file "${crate_dir}" "${package_checksum}"
 		done <<< "${CRATES-}"
 	}

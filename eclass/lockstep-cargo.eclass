@@ -173,7 +173,7 @@ if [[ -z ${_LOCKSTEP_LOCKSTEP_CARGO_ECLASS} ]]; then
 			|| die "failed extracting cargo crate distfile ${distfile}"
 		[[ -d ${extracted_dir} ]] \
 			|| die "cargo crate distfile ${distfile} did not unpack to ${extracted_dir}"
-		package_checksum=$(sha256sum "${distfile}" | awk '{print $1}') || die
+		package_checksum=$(_cargo_sha256 "${distfile}") || die "failed hashing ${distfile}"
 		_cargo_write_checksum_file "${extracted_dir}" "${package_checksum}"
 		return 0
 	}

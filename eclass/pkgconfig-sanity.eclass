@@ -39,31 +39,36 @@ _pc-rule-allowed() {
 
 _pc-find-files() {
 	local input
-	local -a files=()
-	local -a found=()
 
 	if [[ ${#} -eq 0 ]]; then
 		if [[ -n ${ED-} && -d ${ED}/usr ]]; then
-			mapfile -d '' -t files < <(find -H "${ED}/usr" -type f -path '*/pkgconfig/*.pc' -print0)
+			find -H "${ED}/usr" -type f -path '*/pkgconfig/*.pc' -print0 || return
 		fi
-		[[ ${#files[@]} -gt 0 ]] && printf '%s\0' "${files[@]}"
-		return
+		return 0
 	fi
 
 	for input in "$@" ; do
-		[[ -e ${input} ]] || die "pc: missing path ${input}"
+		[[ -e ${input} ]] || { eerror "pc: missing path ${input}"; return 1; }
 	done
 
 	for input in "$@" ; do
 		if [[ -d ${input} ]]; then
-			mapfile -d '' -t found < <(find -H "${input}" -type f -name '*.pc' -print0)
-			files+=( "${found[@]}" )
+			find -H "${input}" -type f -name '*.pc' -print0 || return
 		elif [[ -f ${input} && ${input} == *.pc ]]; then
-			files+=( "${input}" )
+			printf '%s\0' "${input}" || return
 		fi
 	done
+}
 
-	[[ ${#files[@]} -gt 0 ]] && printf '%s\0' "${files[@]}"
+_pc-load-files() {
+	local array=$1 fd pid rc=0
+	shift
+	exec {fd}< <(_pc-find-files "$@") || return
+	pid=$!
+	mapfile -u "${fd}" -d '' -t "${array}" || rc=$?
+	exec {fd}<&-
+	wait "${pid}" || return
+	return "${rc}"
 }
 
 _pc-has-build-leak() {
@@ -127,7 +132,7 @@ _pc-run-static-check() {
 # Scan pkg-config files for leak and policy violations
 pc-validate() {
 	local -a files=()
-	mapfile -d '' -t files < <(_pc-find-files "$@")
+	_pc-load-files files "$@" || die "pc: failed to discover pkg-config files"
 	[[ ${#files[@]} -gt 0 ]] || return 0
 
 	local -i failures=0
@@ -192,8 +197,8 @@ _pc-fix-known-path() {
 # Apply safe in-place cleanups to installed .pc files
 pc-fixup() {
 	local -a files=()
-	mapfile -d '' -t files < <(_pc-find-files "$@")
-	[[ ${#files[@]} -gt 0 ]] || return
+	_pc-load-files files "$@" || die "pc: failed to discover pkg-config files"
+	[[ ${#files[@]} -gt 0 ]] || return 0
 
 	local file
 	for file in "${files[@]}" ; do

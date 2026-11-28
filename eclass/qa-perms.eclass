@@ -16,7 +16,7 @@ _qa-perms-mode-bits() {
 	local file=$1
 	local mode
 
-	mode=$(stat -c '%a' "${file}") || die "qa-perms: stat failed for ${file}"
+	mode=$(stat -c '%a' -- "${file}") || return
 	printf '%s\n' "$(( 8#${mode} ))"
 }
 
@@ -78,7 +78,7 @@ qa-perms-sanitize() {
 
 	for file in "${QA_DISCOVER_ALL_FILES[@]}"; do
 		(( files_scanned += 1 ))
-		mode_bits=$(_qa-perms-mode-bits "${file}")
+		mode_bits=$(_qa-perms-mode-bits "${file}") || die "qa-perms: stat failed for ${file}"
 		new_mode=${mode_bits}
 		rel=$(_qa-policy-relpath "${file}")
 		strip_suid_sgid=0
@@ -86,17 +86,17 @@ qa-perms-sanitize() {
 		strip_unexpected_exec=0
 
 		if (( (mode_bits & 06000) != 0 )) && ! _qa-perms-suid-sgid-allowed "${rel}"; then
-			(( new_mode &= ~06000 ))
+			new_mode=$(( new_mode & ~06000 ))
 			strip_suid_sgid=1
 		fi
 
 		if (( (mode_bits & 0002) != 0 )); then
-			(( new_mode &= ~0002 ))
+			new_mode=$(( new_mode & ~0002 ))
 			strip_world_writable=1
 		fi
 
 		if (( (mode_bits & 0111) != 0 )) && _qa-perms-is-common-nonexec-path "${rel}"; then
-			(( new_mode &= ~0111 ))
+			new_mode=$(( new_mode & ~0111 ))
 			strip_unexpected_exec=1
 		fi
 
@@ -137,7 +137,7 @@ qa-perms-assert() {
 
 	for file in "${QA_DISCOVER_ALL_FILES[@]}"; do
 		(( files_scanned += 1 ))
-		mode_bits=$(_qa-perms-mode-bits "${file}")
+		mode_bits=$(_qa-perms-mode-bits "${file}") || die "qa-perms: stat failed for ${file}"
 		rel=$(_qa-policy-relpath "${file}")
 
 		if (( (mode_bits & 06000) != 0 )) && ! _qa-perms-suid-sgid-allowed "${rel}"; then

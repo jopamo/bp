@@ -17,7 +17,7 @@ setup-allowed-flags() {
 		'-fstack-protector*' -fstack-clash-protection '-fcf-protection=*'
 		-fbounds-check -fbounds-checking
 		-fno-PIE -fno-pie -nopie -no-pie
-		-fharden-* -fhardcfr-*
+		'-fharden-*' '-fhardcfr-*'
 		'-mindirect-branch=*' -mindirect-branch-register '-mfunction-return=*'
 		'-mretpoline' '-mharden-sls=*' '-mbranch-protection=*'
 		-fno-unit-at-a-time -fno-strict-overflow
@@ -33,7 +33,7 @@ setup-allowed-flags() {
 		'-fno-stack-protector*' '-fabi-version=*'
 		-fno-strict-aliasing -fno-bounds-check -fno-bounds-checking -fstrict-overflow
 		-fno-omit-frame-pointer '-fno-builtin*'
-		-mno-omit-leaf-frame-pointer '-mregparm=*' -mno-*
+		-mno-omit-leaf-frame-pointer '-mregparm=*' '-mno-*'
 		-mips1 -mips2 -mips3 -mips4 -mips32 -mips64 -mips16 -mplt
 		-msoft-float -mhard-float '-mfpu=*' -mieee -mieee-with-inexact
 		'-mschedule=*' -mfloat-gprs -mspe -mno-spe
@@ -191,11 +191,14 @@ replace-cpu-flags() {
 
 _is_flagq() {
 	local var="$1[*]" x
-	for x in ${!var-}; do [[ $x == "$2" ]] && return 0; done
+	local -a flags
+	read -r -d '' -a flags <<< "${!var-}" || :
+	for x in "${flags[@]}"; do [[ $x == $2 ]] && return 0; done
 	return 1
 }
 
 is-flagq() {
+	local v
 	for v in $(all-flag-vars); do
 		_is_flagq ${v} "$1" && return 0
 	done
@@ -223,6 +226,8 @@ filter-mfpmath() {
 strip-flags() {
 	[[ $# -ne 0 ]] && die "strip-flags takes no arguments"
 	setup-allowed-flags
+	local glob_was_enabled=0
+	[[ $- == *f* ]] || glob_was_enabled=1
 	set -f
 	local var
 	for var in $(all-flag-vars); do
@@ -238,7 +243,9 @@ strip-flags() {
 		[[ "${!var-}" != "${new[*]}" ]] && einfo "strip-flags: ${var}: changed '${!var-}' -> '${new[*]}'"
 		export ${var}="${new[*]}"
 	done
-	set +f
+	if (( glob_was_enabled )); then
+		set +f
+	fi
 }
 
 test-flag-PROG() {
@@ -259,7 +266,13 @@ _test-flag-PROG() {
 		f95) in_ext=f90; in_src='end'; extra=(-xf95 -c) ;;
 		c+ld)
 			in_ext=c; in_src='int main(){return 0;}'
-			is-ldflagq -fuse-ld=* && extra+=($(get-flag -fuse-ld=*))
+			local -a ldflags
+			local flag linker=
+			read -r -d '' -a ldflags <<< "${LDFLAGS-}" || :
+			for flag in "${ldflags[@]}"; do
+				[[ ${flag} == -fuse-ld=* ]] && linker=${flag}
+			done
+			[[ -z ${linker} ]] || extra+=( "${linker}" )
 			extra+=(-xc)
 			;;
 	esac

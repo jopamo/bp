@@ -52,10 +52,6 @@ src_prepare() {
 
 	default
 	sed -i '/^SUBDIRS/s/locate//' Makefile.in || die
-
-	sed -i \
-		'/include.*config.h/a#ifdef MAJOR_IN_SYSMACROS\n#include <sys/sysmacros.h>\n#endif\n' \
-		gl/lib/mountlist.c || die
 }
 
 src_configure() {

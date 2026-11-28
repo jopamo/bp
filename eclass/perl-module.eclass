@@ -432,11 +432,14 @@ perl-module_src_install() {
 	local f
 
 	if [[ -f Build ]]; then
-		mytargets="${mytargets:-install}"
-		mbparams="${mbparams:---destdir="${D}" --pure}"
-		einfo "./Build ${mytargets} ${mbparams}"
-		./Build ${mytargets} ${mbparams} \
-			|| die "./Build ${mytargets} ${mbparams} failed"
+		local -a build_args=( ${mytargets:-install} )
+		if [[ -n ${mbparams-} ]]; then
+			build_args+=( ${mbparams} )
+		else
+			build_args+=( "--destdir=${D}" --pure )
+		fi
+		einfo "./Build ${build_args[*]}"
+		./Build "${build_args[@]}" || die "./Build ${build_args[*]} failed"
 	elif [[ -f Makefile ]]; then
 		case "${CATEGORY}" in
 			dev-perl|perl-core) mytargets="pure_install" ;;

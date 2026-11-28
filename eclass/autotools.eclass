@@ -45,31 +45,13 @@ if [[ -z ${_AUTOTOOLS_ECLASS} ]] ; then
 
 	# --- eautoreconf (main entrypoint) ---
 	eautoreconf() {
-		local x
-
-		# recurse into AC_CONFIG_SUBDIRS unless disabled
-		if [[ -z ${AT_NO_RECURSIVE} ]] ; then
-			while IFS= read -r x; do
-				[[ -z ${x} ]] && continue
-				if [[ -d ${x} ]] ; then
-					pushd "${x}" >/dev/null || die
-					AT_NOELIBTOOLIZE="yes" eautoreconf || die
-					popd >/dev/null || die
-				fi
-			done < <(autotools_check_macro_val AC_CONFIG_SUBDIRS)
-		fi
-
 		einfo "Running eautoreconf in '${PWD}' ..."
 
-		# create AC_CONFIG_AUX_DIR / AC_CONFIG_MACRO_DIR targets if needed
-		local m4dirs
-		m4dirs=$(autotools_check_macro_val AC_CONFIG_{AUX,MACRO}_DIR)
-		if [[ -n ${m4dirs} ]]; then
-			local d
-			for d in ${m4dirs}; do
-				mkdir -p -- "${d}" || die
-			done
-		fi
+		# A trace belongs to this directory and this stage of regeneration.
+		# Outside eautoreconf, probes always start with a fresh trace.
+		local _at_trace_dir=${PWD} _at_trace_data
+		_at_trace_data=$(_autotools_trace)
+		_autotools_prepare_dirs
 
 		# run helper tools that may affect aclocal contents
 		local i rerun_aclocal=false
@@ -86,27 +68,66 @@ if [[ -z ${_AUTOTOOLS_ECLASS} ]] ; then
 			if _at_uses_${tools[i]}; then
 				tools[i+1]=true
 				${tools[i+2]}
+				_at_trace_data=$(_autotools_trace)
 			fi
 		done
 
 		eaclocal
+		_at_trace_data=$(_autotools_trace)
+		_autotools_prepare_dirs
 
 		for (( i = 0; i < ${#tools[@]}; i += 3 )); do
 			if ! ${tools[i+1]} && _at_uses_${tools[i]}; then
 				${tools[i+2]}
+				_at_trace_data=$(_autotools_trace)
 				rerun_aclocal=true
 			fi
 		done
 
-		${rerun_aclocal} && eaclocal
+		if ${rerun_aclocal}; then
+			eaclocal
+			_at_trace_data=$(_autotools_trace)
+			_autotools_prepare_dirs
+		fi
+
+		if [[ -z ${AT_NO_RECURSIVE} ]]; then
+			local x dirs
+			local -a subdirs
+			dirs=$(autotools_check_macro_val AC_CONFIG_SUBDIRS)
+			_autotools_split_words subdirs "${dirs}"
+			for x in "${subdirs[@]}"; do
+				[[ -f ${x}/configure.ac || -f ${x}/configure.in ]] || continue
+				(cd -- "${x}" && AT_NOELIBTOOLIZE=yes eautoreconf) ||
+					die "Failed regenerating subdirectory '${x}'"
+			done
+		fi
 
 		eautoconf --force
 
 		[[ ${AT_NOEAUTOHEADER} != "yes" ]] && eautoheader --force
-		[[ ${AT_NOEAUTOMAKE} != "yes" ]] && FROM_EAUTORECONF="yes" eautomake ${AM_OPTS}
+		if [[ ${AT_NOEAUTOMAKE} != "yes" ]]; then
+			FROM_EAUTORECONF="yes" eautomake ${AM_OPTS}
+			# Automake --force-missing can replace the copies from eautoconf.
+			_autotools_install_config_helpers
+		fi
 		[[ ${AT_NOELIBTOOLIZE} != "yes" ]] && elibtoolize --force "${PWD}"
 
 		return 0
+	}
+
+	_autotools_prepare_dirs() {
+		local aux dir dirs
+		local -a macro_dirs
+
+		aux=$(autotools_check_macro_val AC_CONFIG_AUX_DIR)
+		# Autoconf searches declared auxiliary directories in order.
+		aux=${aux%%$'\n'*}
+		[[ -z ${aux} ]] || mkdir -p -- "${aux}" || die
+		dirs=$(autotools_check_macro_val AC_CONFIG_MACRO_DIR_TRACE AC_CONFIG_MACRO_DIRS AC_CONFIG_MACRO_DIR)
+		_autotools_split_words macro_dirs "${dirs}"
+		for dir in "${macro_dirs[@]}"; do
+			mkdir -p -- "${dir}" || die
+		done
 	}
 
 	# --- Macro usage probes ---
@@ -135,20 +156,71 @@ if [[ -z ${_AUTOTOOLS_ECLASS} ]] ; then
 	_at_uses_libltdl()     { _at_uses_pkg LT_CONFIG_LTDL_DIR ; }
 
 	# --- eaclocal and helpers ---
+	# Read only include options from upstream Makefiles. Do not evaluate
+	# Make or shell code, and pass paths as individual arguments.
 	eaclocal_amflags() {
-		local aclocal_opts amflags_file
-		for amflags_file in GNUmakefile.am Makefile.am GNUmakefile.in Makefile.in; do
-			[[ -e ${amflags_file} ]] || continue
-			# capture multi-line ACLOCAL_AMFLAGS with trailing backslashes
-			aclocal_opts=$(awk '/^ACLOCAL_AMFLAGS[[:space:]]*=/ {
-				sub(/^[^=]*=/, ""); print
-				while (/\\$/ && (getline) > 0) print
-			}' "${amflags_file}")
-			# expand any make-style variables in a safe way
-			eval aclocal_opts=\""${aclocal_opts}"\"
-			break
+		local -n _amflags=$1
+		local value= file word= quote= ch dir name
+		local -a words=()
+		local i
+		_amflags=()
+		for file in GNUmakefile.am Makefile.am gnumakefile.am GNUmakefile.in Makefile.in gnumakefile.in; do
+			[[ -f ${file} ]] || continue
+			value=$(awk '/^[[:blank:]]*ACLOCAL_AMFLAGS[[:blank:]]*[:?]?=/ {
+				sub(/^[^=]*=/, "")
+				printf " "
+				while (/\\$/) {
+					sub(/\\$/, "")
+					printf "%s ", $0
+					if (getline <= 0) exit
+				}
+				print
+				exit
+			}' "${file}") || die "Unable to read ACLOCAL_AMFLAGS in ${file}"
+			[[ -z ${value} ]] || break
 		done
-		echo ${aclocal_opts}
+
+		for (( i = 0; i < ${#value}; i++ )); do
+			ch=${value:i:1}
+			if [[ ${ch} == '\' && ${quote} != "'" ]]; then
+				i=$(( i + 1 ))
+				(( i < ${#value} )) || die "Trailing escape in ACLOCAL_AMFLAGS in ${file}"
+				word+=${value:i:1}
+			elif [[ -n ${quote} ]]; then
+				if [[ ${ch} == "${quote}" ]]; then
+					quote=
+				else
+					word+=${ch}
+				fi
+			else
+				case ${ch} in
+					"'"|'"') quote=${ch} ;;
+					'#') break ;;
+					[[:space:]])
+						[[ -z ${word} ]] || words+=( "${word}" )
+						word=
+						;;
+					*) word+=${ch} ;;
+				esac
+			fi
+		done
+		[[ -z ${quote} ]] || die "Unterminated quote in ACLOCAL_AMFLAGS in ${file}"
+		[[ -z ${word} ]] || words+=( "${word}" )
+		for (( i = 0; i < ${#words[@]}; i++ )); do
+			case ${words[i]} in
+				-I) i=$(( i + 1 )); dir=${words[i]-} ;;
+				-I?*) dir=${words[i]#-I} ;;
+				*) die "Expected -I in ACLOCAL_AMFLAGS in ${file}: ${words[i]}" ;;
+			esac
+			# Regeneration runs in the source directory, not a VPATH build.
+			for name in srcdir top_srcdir builddir top_builddir; do
+				dir=${dir//\$(${name})/.}
+				dir=${dir//\$\{${name}\}/.}
+			done
+			[[ -n ${dir} && ${dir} != *[\$\`]* ]] ||
+				die "Invalid include directory in ACLOCAL_AMFLAGS in ${file}: ${dir}"
+			_amflags+=( -I "${dir}" )
+		done
 	}
 
 	eaclocal() {
@@ -162,9 +234,11 @@ if [[ -z ${_AUTOTOOLS_ECLASS} ]] ; then
 
 		# only run when aclocal.m4 is missing or was generated by aclocal
 		if [[ ! -f aclocal.m4 || -n $(grep -e 'generated.*by aclocal' aclocal.m4 2>/dev/null) ]]; then
+			local -a amflags
+			eaclocal_amflags amflags
 			autotools_run_tool --at-m4flags aclocal \
 				"$@" \
-				$(eaclocal_amflags) \
+				"${amflags[@]}" \
 				--system-acdir="${T}/aclocal"
 		fi
 	}
@@ -191,7 +265,17 @@ if [[ -z ${_AUTOTOOLS_ECLASS} ]] ; then
 	# --- Core tool runners ---
 	eautoheader() {
 		_at_uses_autoheader || return 0
-		autotools_run_tool --at-no-fail --at-m4flags autoheader "$@"
+		autotools_run_tool --at-m4flags autoheader "$@"
+	}
+
+	_autotools_install_config_helpers() {
+		local aux _gnuconfig
+		aux=$(autotools_check_macro_val AC_CONFIG_AUX_DIR)
+		aux=${aux%%$'\n'*}
+		aux=${aux:-.}
+		_gnuconfig=$(gnuconfig_findnewest) || die "No usable GNU config files"
+		mkdir -p -- "${aux}" || die
+		cp --remove-destination -- "${_gnuconfig}/config.guess" "${_gnuconfig}/config.sub" "${aux}/" || die
 	}
 
 	eautoconf() {
@@ -205,10 +289,7 @@ if [[ -z ${_AUTOTOOLS_ECLASS} ]] ; then
 			mv configure.{in,ac} || die
 		fi
 
-		# refresh config.guess/config.sub from newest gnuconfig
-		local _gnuconfig
-		_gnuconfig=$(gnuconfig_findnewest)
-		cp "${_gnuconfig}/config.guess" "${_gnuconfig}/config.sub" . || die
+		_autotools_install_config_helpers
 
 		autotools_run_tool --at-m4flags autoconf "$@"
 	}
@@ -301,7 +382,9 @@ if [[ -z ${_AUTOTOOLS_ECLASS} ]] ; then
 		fi
 
 		if ${m4flags}; then
-			set -- "$1" $(autotools_m4dir_include) $(autotools_m4sysdir_include) "${@:2}"
+			local -a includes
+			_autotools_include_flags includes
+			set -- "$1" "${includes[@]}" "${@:2}"
 		fi
 
 		if ${return_output}; then
@@ -309,9 +392,10 @@ if [[ -z ${_AUTOTOOLS_ECLASS} ]] ; then
 			return
 		fi
 
-		printf '***** %s *****\n***** PWD: %s\n***** %s\n\n' "$1" "${PWD}" "$*" > "${STDERR_TARGET}"
+		printf '***** %s *****\n***** PWD: %s\n***** %s\n\n' "$1" "${PWD}" "$*" > "${STDERR_TARGET}" ||
+			die "Unable to write '${STDERR_TARGET}'"
 
-		ebegin "Running '$@'"
+		ebegin "Running '$*'"
 		"$@" >> "${STDERR_TARGET}" 2>&1
 		local rc=$?
 		if ! eend ${rc} && ${autofail}; then
@@ -327,7 +411,7 @@ if [[ -z ${_AUTOTOOLS_ECLASS} ]] ; then
 		A{C,M}_PROG_LIBTOOL LT_INIT LT_CONFIG_LTDL_DIR
 		A{C,M}_CONFIG_HEADER{S,}
 		AC_CONFIG_SUBDIRS
-		AC_CONFIG_AUX_DIR AC_CONFIG_MACRO_DIR
+		AC_CONFIG_AUX_DIR AC_CONFIG_MACRO_DIR AC_CONFIG_MACRO_DIRS AC_CONFIG_MACRO_DIR_TRACE
 		AM_INIT_AUTOMAKE
 		AM_GLIB_GNU_GETTEXT
 		AM_GNU_GETTEXT_{,REQUIRE_}VERSION
@@ -336,80 +420,65 @@ if [[ -z ${_AUTOTOOLS_ECLASS} ]] ; then
 		GNOME_DOC_INIT
 	)
 
-	_autotools_trace_needs_refresh() {
-		local trace_file=$1 input
-
-		[[ ! -e ${trace_file} ]] && return 0
-
-		for input in configure.ac configure.in aclocal.m4; do
-			[[ -e ${input} && ${trace_file} -ot ${input} ]] && return 0
-		done
-
-		return 1
+	_autotools_trace() {
+		[[ -f configure.ac || -f configure.in ]] || return 0
+		local -a includes
+		_autotools_include_flags includes
+		# Inputs can come from arbitrary m4_include paths. Let Autoconf
+		# re-read them rather than maintaining a partial mtime cache.
+		# Bootstrap traces can be incomplete until aclocal has run.
+		autoconf --force "${includes[@]}" "${ALL_AUTOTOOLS_MACROS[@]/#/--trace=}" 2>/dev/null || :
 	}
 
 	autotools_check_macro() {
 		[[ -f configure.ac || -f configure.in ]] || return 0
-		local trace_file=".__autoconf_trace_data"
-
-		# refresh trace data whenever the traced configure inputs changed
-		if _autotools_trace_needs_refresh "${trace_file}"; then
-			autoconf $(autotools_m4dir_include) \
-				"${ALL_AUTOTOOLS_MACROS[@]/#/--trace=}" \
-				> "${trace_file}" 2>/dev/null || true
-		fi
-
-		local macro
+		local macro data
 		local -a args=()
 		for macro; do
 			has "${macro}" "${ALL_AUTOTOOLS_MACROS[@]}" || die "internal error: add ${macro} to ALL_AUTOTOOLS_MACROS"
 			args+=( -e ":${macro}:" )
 		done
 
-		grep "${args[@]}" "${trace_file}" || true
+		if [[ ${_at_trace_dir-} == "${PWD}" ]]; then
+			data=${_at_trace_data}
+		else
+			data=$(_autotools_trace)
+		fi
+		grep "${args[@]}" <<< "${data}" || true
 	}
 
 	autotools_check_macro_val() {
 		local macro
 		for macro; do
 			autotools_check_macro "${macro}" | \
-				awk -v macro="${macro}" '!/^[[:space:]]*(#|dnl)/ { pos = index($0, macro ":"); if (pos) print substr($0, pos + length(macro) + 1) }' | uniq
+				awk -v marker=":${macro}:" '{ pos = index($0, marker); if (pos) print substr($0, pos + length(marker)) }' | uniq
 		done
 		return 0
 	}
 
 	# --- m4 include flags construction ---
-	_autotools_m4dir_include() {
-		local include_opts= flag=${1#-}
-		# if first arg is a flag like -I or -B use it, else default to -I
-		case ${1} in
-			-I|-B) flag=${1#-}; shift ;;
-			*) flag=I ;;
-		esac
-
-		local x
-		for x in "$@"; do
-			[[ -z ${x} ]] && continue
-			if [[ ! -d ${x} ]]; then
-				ewarn "${ECLASS}: '${x}' does not exist"
-			fi
-			include_opts+=" -${flag} ${x}"
-		done
-		echo ${include_opts}
+	_autotools_split_words() {
+		IFS=$' \t\n' read -r -d '' -a "$1" <<< "$2" || :
 	}
 
-	autotools_m4dir_include()    { _autotools_m4dir_include -I ${AT_M4DIR} ; }
-
-	autotools_m4sysdir_include() {
-		# expand AT_SYS_M4DIR which may use shell expansions
-		local -a paths=()
-		# eval in a subshell to avoid polluting environment
-		local expanded
-		expanded=$(eval "printf '%s\n' ${AT_SYS_M4DIR}")
-		while IFS= read -r expanded; do
-			[[ -n ${expanded} ]] && paths+=( "${expanded}" )
-		done <<< "${expanded}"
-		_autotools_m4dir_include -I "${paths[@]}"
+	_autotools_include_flags() {
+		local -n _includes=$1
+		local -a paths
+		local var dir
+		_includes=()
+		# Ebuilds may set arrays to preserve spaces, or whitespace-separated
+		# strings. Expand any ebuild variables at assignment time.
+		for var in AT_M4DIR AT_SYS_M4DIR; do
+			local -n setting=${var}
+			if [[ $(declare -p "${var}") == declare\ -a* ]]; then
+				paths=( "${setting[@]}" )
+			else
+				_autotools_split_words paths "${setting}"
+			fi
+			for dir in "${paths[@]}"; do
+				[[ -z ${dir} ]] || _includes+=( -I "${dir}" )
+			done
+		done
 	}
 
 fi

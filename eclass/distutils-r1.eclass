@@ -1577,12 +1577,22 @@ _distutils-r1_wrap_scripts() {
 
 	if [[ -d ${D}${scriptdir} ]]; then
 		for f in "${D}${scriptdir}"/*; do
+			[[ -e ${f} || -L ${f} ]] || continue
 			[[ -d ${f} ]] && die "Unexpected directory: ${f}"
 			debug-print "${FUNCNAME}: found executable at ${f#${D}/}"
 
-			local shebang
-			read -r shebang < "${f}"
-			if [[ ${shebang} == '#!'*${EPYTHON}* ]]; then
+			local shebang= interpreter= arg= env_arg=
+			IFS= read -r shebang < "${f}" || :
+			if [[ ${shebang} == '#!'* ]]; then
+				IFS=$' \t' read -r interpreter arg env_arg _ <<< "${shebang:2}"
+				if [[ ${interpreter##*/} == env ]]; then
+					case ${arg} in
+						-S|--split-string) interpreter=${env_arg} ;;
+						*) interpreter=${arg} ;;
+					esac
+				fi
+			fi
+			if [[ ${interpreter##*/} == "${EPYTHON}" ]]; then
 				debug-print "${FUNCNAME}: matching shebang: ${shebang}"
 				python_files+=( "${f}" )
 			else

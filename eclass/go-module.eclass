@@ -357,7 +357,7 @@ go-module_setup_proxy() {
 # 1. If EGO_SUM is set, unpack the base tarball(s) and set up the
 #    local go proxy.  This mode is deprecated.
 # 2. Otherwise, if EGO_VENDOR is set, bail out, as this functionality was removed.
-# 3. Otherwise, call 'ego mod verify' and then do a normal unpack.
+# 3. Otherwise, unpack normally, then verify modules unless they are vendored.
 # Set compile env via go-env.
 go-module_src_unpack() {
 	local nf=
@@ -382,7 +382,7 @@ go-module_src_unpack() {
 	else
 		default
 		if [[ ! -d "${S}"/vendor ]]; then
-			cd "${S}"
+			cd -- "${S}" || die "go-module: cannot enter source directory ${S}"
 			[[ -n ${NONFATAL_VERIFY:-} ]] && nf=nonfatal
 			${nf} ego mod verify
 		fi

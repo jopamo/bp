@@ -14,13 +14,16 @@ inherit qa-report
 
 _qa-shebang-read-line() {
 	local file=$1
-	local line=
+	local prefix line=
 
-	IFS= read -r line < "${file}" || [[ -n ${line} ]] || return 1
-	line=${line%$'\r'}
-	[[ ${line} == '#!'* ]] || return 1
+	{
+		# Do not scan the whole first line of a file that is not a script.
+		IFS= read -r -d '' -n 2 prefix || return 1
+		[[ ${prefix} == '#!' ]] || return 1
+		IFS= read -r line || :
+	} < "${file}" || return 1
 
-	printf '%s\n' "${line}"
+	printf '%s%s\n' "${prefix}" "${line}"
 }
 
 _qa-shebang-has-build-path() {
@@ -89,7 +92,7 @@ qa-shebang-sanitize() {
 		[[ ${QA_POLICY_SHEBANG_SANITIZE} == 1 ]] || continue
 		_qa-shebang-is-python-unversioned "${line}" || continue
 
-		new_line=$(_qa-shebang-rewrite-python-unversioned-line "${line}")
+		new_line=$(_qa-shebang-rewrite-python-unversioned-line "${line%$'\r'}") || die
 		[[ ${new_line} == "${line}" ]] && continue
 
 		_qa-shebang-rewrite-first-line "${file}" "${new_line}"
@@ -114,6 +117,10 @@ qa-shebang-assert() {
 		line=$(_qa-shebang-read-line "${file}") || continue
 		(( shebang_files += 1 ))
 		rel=$(_qa-policy-relpath "${file}")
+		if [[ ${line} == *$'\r' ]]; then
+			_qa-report-record-mode shebang "${QA_POLICY_SHEBANG_MODE}" crlf-shebang "${rel}" "carriage return in shebang"
+			line=${line%$'\r'}
+		fi
 		body=${line#\#!}
 		read -r interpreter env_target _ <<< "${body}"
 

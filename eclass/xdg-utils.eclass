@@ -49,16 +49,21 @@ xdg_desktop_database_update() {
 # icon cache
 xdg_icon_cache_update() {
 	_xdg_assert_post xdg_icon_cache_update
+	local icons="${EROOT%/}/usr/share/icons"
+	[[ -d ${icons} && ! -L ${icons} ]] || return 0
 	_xdg_have gtk-update-icon-cache || { log_err "gtk-update-icon-cache not found"; return; }
 
 	local dir rc=0 failed=()
-	for dir in "${EROOT%/}"/usr/share/icons/*; do
-		[[ -d ${dir} ]] || continue
+	for dir in "${icons}"/*; do
+		[[ -d ${dir} && ! -L ${dir} ]] || continue
 		if [[ -f ${dir}/index.theme ]]; then
 			gtk-update-icon-cache -qf "${dir}" || { failed+=( "${dir}" ); rc=1; }
 		else
-			[[ -f ${dir}/icon-theme.cache ]] && rm -f "${dir}/icon-theme.cache"
-			[[ -z $(ls -A "${dir}") ]] && rmdir "${dir}"
+			if ! rm -f -- "${dir}/icon-theme.cache" ||
+			   ! rmdir --ignore-fail-on-non-empty -- "${dir}"; then
+				failed+=( "${dir}" )
+				rc=1
+			fi
 		fi
 	done
 	(( rc == 0 )) && log_ok "icon cache updated (${EBUILD_PHASE})" || log_err "icon cache update had errors (${EBUILD_PHASE})"

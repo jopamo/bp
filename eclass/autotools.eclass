@@ -145,7 +145,15 @@ if [[ -z ${_AUTOTOOLS_ECLASS} ]] ; then
 			grep -E -q "${args[@]}" configure.* 2>/dev/null
 		fi
 	}
-	_at_uses_autoheader()  { _at_uses_pkg A{C,M}_CONFIG_HEADER{S,} ; }
+	_at_uses_autoheader() {
+		if [[ ${_at_trace_dir-} == "${PWD}" ]]; then
+			# An inactive m4 branch can mention AC_CONFIG_HEADERS without
+			# requesting a header. Use the same trace as autoheader.
+			[[ -n $(autotools_check_macro AC_CONFIG_HEADERS) ]]
+		else
+			_at_uses_pkg A{C,M}_CONFIG_HEADER{S,}
+		fi
+	}
 	_at_uses_automake()    { _at_uses_pkg AM_INIT_AUTOMAKE ; }
 	_at_uses_gettext()     { _at_uses_pkg AM_GNU_GETTEXT_{,REQUIRE_}VERSION ; }
 	_at_uses_glibgettext() { _at_uses_pkg AM_GLIB_GNU_GETTEXT ; }

@@ -26,6 +26,12 @@ if [[ ! ${EPREFIX+set} ]]; then
 	export EPREFIX=''
 fi
 
+_prefix_sed_replacement() {
+	local value=${1//\\/\\\\} delimiter=$2
+	value=${value//&/\\&}
+	value=${value//"${delimiter}"/\\"${delimiter}"}
+	printf '%s' "${value}"
+}
 
 # @FUNCTION: eprefixify
 # @USAGE: <list of to be eprefixified files>
@@ -37,11 +43,12 @@ eprefixify() {
 	[[ $# -lt 1 ]] && die "at least one argument required"
 
 	einfo "Adjusting to prefix ${EPREFIX:-/}"
-	local x
+	local x replacement
+	replacement=$(_prefix_sed_replacement "${EPREFIX}" '|')
 	for x in "$@" ; do
 		if [[ -e ${x} ]] ; then
 			ebegin "  ${x##*/}"
-			sed -i -e "s|@GENTOO_PORTAGE_EPREFIX@|${EPREFIX}|g" "${x}"
+			sed -i -e "s|@GENTOO_PORTAGE_EPREFIX@|${replacement}|g" -- "${x}"
 			eend $? || die "failed to eprefixify ${x}"
 		else
 			die "${x} does not exist"
@@ -101,8 +108,8 @@ hprefixify() {
 		esac
 		shift
 	done
-	local dirs="/(usr|lib(|[onx]?32|n?64)|etc|bin|sbin|var|opt|run)" \
-		  eprefix="${PREFIX_QUOTE_CHAR}${EPREFIX}${PREFIX_QUOTE_CHAR}"
+	local dirs="/(usr|lib(|[onx]?32|n?64)|etc|bin|sbin|var|opt|run)" eprefix
+	eprefix=$(_prefix_sed_replacement "${PREFIX_QUOTE_CHAR}${EPREFIX}${PREFIX_QUOTE_CHAR}" ',')
 
 	[[ ${#xl[@]} -lt 1 ]] && die "at least one file operand is required"
 	einfo "Adjusting to prefix ${EPREFIX:-/}"
@@ -113,7 +120,7 @@ hprefixify() {
 				-e "${PREFIX_LINE_MATCH}s,([^[:alnum:]}\)\.])${dirs},\1${eprefix}/\2,g" \
 				-e "${PREFIX_LINE_MATCH}s,^${dirs},${eprefix}/\1," \
 				-e "${PREFIX_EXTRA_REGEX}" \
-				-i "${x}"
+				-i -- "${x}"
 			eend $? || die "failed to prefixify ${x}"
 		else
 			die "${x} does not exist"

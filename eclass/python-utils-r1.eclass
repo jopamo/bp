@@ -671,7 +671,7 @@ python_doexe() {
 
 	local f
 	for f; do
-		python_newexe "${f}" "${f##*/}"
+		python_newexe "${f}" "${f##*/}" || return
 	done
 }
 
@@ -697,19 +697,20 @@ python_newexe() {
 	local f=${1}
 	local newfn=${2}
 
-	local scriptdir=$(python_get_scriptdir)
+	local scriptdir
+	scriptdir=$(python_get_scriptdir) || return
 	local d=${scriptdir#${EPREFIX}}
 
 	(
-		dodir "${wrapd}"
-		exeopts -m 0755
-		exeinto "${d}"
-		newexe "${f}" "${newfn}" || return ${?}
-	)
+		dodir "${wrapd}" || return
+		exeopts -m 0755 || return
+		exeinto "${d}" || return
+		newexe "${f}" "${newfn}"
+	) || return
 
 	# install the wrapper
 	local dosym=dosym
-	"${dosym}" -r /usr/lib/python-exec/python-exec2 "${wrapd}/${newfn}"
+	"${dosym}" -r /usr/lib/python-exec/python-exec2 "${wrapd}/${newfn}" || return
 
 	# don't use this at home, just call python_doscript() instead
 	if [[ ${_PYTHON_REWRITE_SHEBANG-} ]]; then
@@ -835,7 +836,8 @@ python_domodule() {
 		d=${_PYTHON_MODULEROOT}
 	else
 		# relative to site-packages
-		local sitedir=$(python_get_sitedir)
+		local sitedir
+		sitedir=$(python_get_sitedir) || return
 		local moduleroot=${_PYTHON_MODULEROOT-}
 		moduleroot=${moduleroot//.//}
 		d=${sitedir#${EPREFIX}}/${moduleroot}
@@ -843,10 +845,10 @@ python_domodule() {
 
 	if [[ ${EBUILD_PHASE-} == install ]]; then
 		(
-			insopts -m 0644
-			insinto "${d}"
-			doins -r "${@}" || return ${?}
-		)
+			insopts -m 0644 || return
+			insinto "${d}" || return
+			doins -r "${@}"
+		) || return
 		python_optimize "${ED}${d}"
 	elif [[ -n ${BUILD_DIR-} ]]; then
 		local dest=${BUILD_DIR}/install${EPREFIX}/${d}

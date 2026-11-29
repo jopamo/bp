@@ -216,6 +216,8 @@ if [[ -z ${_AUTOTOOLS_ECLASS} ]] ; then
 		[[ -z ${word} ]] || words+=( "${word}" )
 		for (( i = 0; i < ${#words[@]}; i++ )); do
 			case ${words[i]} in
+				# Make-time user flags are not bootstrap include paths.
+				'${ACLOCAL_FLAGS}'|'$(ACLOCAL_FLAGS)') continue ;;
 				-I) i=$(( i + 1 )); dir=${words[i]-} ;;
 				-I?*) dir=${words[i]#-I} ;;
 				*) die "Expected -I in ACLOCAL_AMFLAGS in ${file}: ${words[i]}" ;;

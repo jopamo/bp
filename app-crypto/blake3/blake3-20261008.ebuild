@@ -3,10 +3,10 @@
 inherit meson python-single-r1
 
 DESCRIPTION="a fast cryptographic hash function"
-HOMEPAGE="https://github.com/BLAKE3-team/BLAKE3"
+HOMEPAGE="https://github.com/jopamo/b3"
 
 SNAPSHOT=655622912ebadbfd780475bf3dba7a7dbc751aae
-SRC_URI="https://gitlab.com/pjo/b3/-/archive/${SNAPSHOT}/b3-${SNAPSHOT}.tar.bz2"
+SRC_URI="https://github.com/jopamo/b3/archive/${SNAPSHOT}.tar.gz -> b3-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/b3-${SNAPSHOT}"
 
 LICENSE="|| ( CC0-1.0 Apache-2.0 )"

@@ -107,6 +107,13 @@ src_install() {
 		"${ED}${targetdir}/include/include" \
 		|| die "Failed to remove broken nested CUDA symlinks"
 
+	# libcufile is copied as a whole; k1g4 has no RDMA backend.
+	rm -f \
+		"${ED}${targetdir}/lib/libcufile_rdma.so" \
+		"${ED}${targetdir}/lib/libcufile_rdma.so."* \
+		"${ED}${targetdir}/lib/libcufile_rdma_static.a" \
+		|| die "Failed to drop RDMA-only libcufile objects"
+
 	# Common CUDA discovery paths
 	dosym -r "${targetdir}/include" "${cudadir}/include"
 	dosym -r "${targetdir}/lib" "${cudadir}/lib"

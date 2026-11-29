@@ -15,15 +15,12 @@ SLOT="0"
 KEYWORDS="amd64"
 S="${WORKDIR}"
 
-IUSE="debugger rdma sanitizer"
+IUSE="debugger sanitizer"
 
 RESTRICT="mirror strip"
 
 DEPEND="bin/nvidia-drivers"
-RDEPEND="
-	${DEPEND}
-	rdma? ( lib-net/rdma-core )
-"
+RDEPEND="${DEPEND}"
 BDEPEND=""
 
 QA_PREBUILT="opt/cuda/*"
@@ -45,7 +42,6 @@ src_install() {
 	local builddirs=(
 		builds/{cccl,cuda_crt,cuda_ctadvisor,cuda_cudart,cuda_culibos,cuda_cuobjdump,cuda_cupti,cuda_cuxxfilt,cuda_nvcc,cuda_nvdisasm,cuda_nvml_dev,cuda_nvprune,cuda_nvrtc,cuda_nvtx,cuda_opencl,cuda_profiler_api,cuda_sandbox_dev,cuda_tileiras,libcublas,libcufft,libcurand,libcusolver,libcusparse,libnvfatbin,libnvjitlink,libnvjpeg,libnvptxcompiler,libnvvm}
 		builds/libcufile
-		$(usex rdma "builds/libcuobjclient" "")
 		$(usex debugger "builds/cuda_gdb" "")
 	)
 
@@ -58,27 +54,17 @@ src_install() {
 
 		if [[ ${d} == builds/libcufile ]]; then
 			cp -an "${d}/targets" "${ED}${cudadir}/" || die "Failed to merge ${d}/targets into ${cudadir}"
-			if ! use rdma; then
-				rm -f \
-					"${ED}${cudadir}/targets/${target}/lib/libcufile_rdma.so" \
-					"${ED}${cudadir}/targets/${target}/lib/libcufile_rdma.so."* \
-					"${ED}${cudadir}/targets/${target}/lib/libcufile_rdma_static.a" \
-					|| die "Failed to drop RDMA-only libcufile objects"
-			fi
+			rm -f \
+				"${ED}${targetdir}/lib/libcufile_rdma.so" \
+				"${ED}${targetdir}/lib/libcufile_rdma.so."* \
+				"${ED}${targetdir}/lib/libcufile_rdma_static.a" \
+				|| die "Failed to drop RDMA-only libcufile objects"
 			mkdir -p "${ED}${cudadir}/gds" || die "mkdir ${ED}${cudadir}/gds failed"
 			cp -an "${d}/gds/cufile.json" "${d}/gds/EULA.txt" "${ED}${cudadir}/gds/" \
 				|| die "Failed to install libcufile GDS metadata"
 			cp -an "${d}/gds/doc" "${d}/gds/man" "${d}/gds/tools" "${ED}${cudadir}/gds/" \
 				|| die "Failed to install libcufile GDS trees"
 			cp -an "${d}/gds-${MYD}" "${ED}${cudadir}/" || die "Failed to install libcufile GDS versioned docs"
-			continue
-		fi
-
-		if [[ ${d} == builds/libcuobjclient ]]; then
-			cp -an "${d}/targets" "${ED}${cudadir}/" || die "Failed to merge ${d}/targets into ${cudadir}"
-			mkdir -p "${ED}${cudadir}/gds" || die "mkdir ${ED}${cudadir}/gds failed"
-			cp -an "${d}/gds/cuobject" "${ED}${cudadir}/gds/" \
-				|| die "Failed to install libcuobjclient GDS docs"
 			continue
 		fi
 

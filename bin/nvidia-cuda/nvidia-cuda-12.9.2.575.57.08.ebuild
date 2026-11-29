@@ -15,15 +15,12 @@ SLOT="0"
 KEYWORDS="amd64"
 S="${WORKDIR}"
 
-IUSE="debugger rdma sanitizer"
+IUSE="debugger sanitizer"
 
 RESTRICT="mirror strip"
 
 DEPEND="bin/nvidia-drivers"
-RDEPEND="
-	${DEPEND}
-	rdma? ( lib-net/rdma-core )
-"
+RDEPEND="${DEPEND}"
 
 QA_PREBUILT="opt/cuda/*"
 
@@ -76,13 +73,11 @@ src_install() {
 
 		if [[ ${d} == builds/libcufile ]]; then
 			cp -an "${d}/targets" "${ED}${cudadir}/" || die "Failed to merge ${d}/targets into ${cudadir}"
-			if ! use rdma; then
-				rm -f \
-					"${ED}${cudadir}/targets/${target}/lib/libcufile_rdma.so" \
-					"${ED}${cudadir}/targets/${target}/lib/libcufile_rdma.so."* \
-					"${ED}${cudadir}/targets/${target}/lib/libcufile_rdma_static.a" \
-					|| die "Failed to drop RDMA-only libcufile objects"
-			fi
+			rm -f \
+				"${ED}${targetdir}/lib/libcufile_rdma.so" \
+				"${ED}${targetdir}/lib/libcufile_rdma.so."* \
+				"${ED}${targetdir}/lib/libcufile_rdma_static.a" \
+				|| die "Failed to drop RDMA-only libcufile objects"
 			mkdir -p "${ED}${cudadir}/gds" || die "mkdir ${ED}${cudadir}/gds failed"
 			cp -an "${d}/gds/cufile.json" "${d}/gds/EULA.txt" "${ED}${cudadir}/gds/" \
 				|| die "Failed to install libcufile GDS metadata"

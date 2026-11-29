@@ -35,6 +35,7 @@ PATCHES=(
 	"${FILESDIR}"/iproute2-5.7.0-mix-signal.h-include.patch
 	"${FILESDIR}"/iproute2-mtu.patch
 	"${FILESDIR}"/iproute2-20260302-flex-yyunput-macro.patch
+	"${FILESDIR}"/iproute2-k1g4-tools.patch
 )
 
 doecho() {

@@ -1,0 +1,19 @@
+Omit command-line tools and man pages for subsystems removed from k1g4.
+
+--- a/Makefile
++++ b/Makefile
+@@ -63,4 +63,7 @@
++# These subsystems are not present in k1g4. Also used by man/man8/Makefile.
++K1G4_OMIT_TOOLS := tipc rdma vdpa netshaper
++
+ SUBDIRS=lib ip tc bridge misc netem genl man
+ ifeq ($(HAVE_MNL),y)
+-SUBDIRS += tipc devlink rdma dcb vdpa netshaper dpll
++SUBDIRS += $(filter-out $(K1G4_OMIT_TOOLS),tipc devlink rdma dcb vdpa netshaper dpll)
+ endif
+--- a/man/man8/Makefile
++++ b/man/man8/Makefile
+@@ -4 +4,2 @@
+-MAN8PAGES = $(TARGETS) $(filter-out $(TARGETS),$(wildcard *.8))
++OMIT_MAN8 = $(addsuffix .8,$(K1G4_OMIT_TOOLS)) $(addsuffix -%.8,$(K1G4_OMIT_TOOLS))
++MAN8PAGES = $(TARGETS) $(filter-out $(TARGETS) $(OMIT_MAN8),$(wildcard *.8))

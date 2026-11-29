@@ -3,10 +3,10 @@
 inherit autotools toolchain-funcs flag-o-matic qa-policy
 
 DESCRIPTION="Library for arbitrary-precision arithmetic on different type of numbers"
-HOMEPAGE="http://gmplib.org/"
+HOMEPAGE="https://gmplib.org/ https://github.com/jopamo/gmp"
 
-SNAPSHOT=e04c3ea1986a2ed46e986c1d5fc6a4f1e5633949
-SRC_URI="https://gitlab.com/pjo/gmp/-/archive/${SNAPSHOT}/${PN}-${SNAPSHOT}.tar.bz2"
+SNAPSHOT=d8670322f04920502b43d0b50dd265d90ee4265d
+SRC_URI="https://github.com/jopamo/gmp/archive/${SNAPSHOT}.tar.gz -> ${PN}-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/${PN}-${SNAPSHOT}"
 
 LICENSE="|| ( LGPL-3+ GPL-2+ )"

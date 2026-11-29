@@ -13,7 +13,7 @@ LICENSE="|| ( GPL-2 GPL-3 )"
 SLOT="0"
 KEYWORDS="amd64 arm64"
 
-IUSE="auth-dns conntrack dbus dhcp dhcp-tools dnssec dumpfile id ipset
+IUSE="auth-dns conntrack dbus dhcp dhcp-tools dnssec dumpfile id
 	inotify ipv6 lua script static systemd tftp"
 
 use_have() {
@@ -54,7 +54,7 @@ src_configure() {
 		"$(use_have -n inotify)"
 		"$(use_have -n ipv6 dhcp6)"
 		"$(use_have ipv6)"
-		"$(use_have ipset)"
+		"-DNO_IPSET"
 		"$(use_have -n dhcp)"
 		"$(use_have -n id id)"
 		"$(use_have lua luascript)"

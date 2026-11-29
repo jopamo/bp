@@ -23,7 +23,6 @@
 *app-fs/e2fsprogs
 *app-fs/lvm2
 *app-fs/mdadm
-*app-fs/xfsprogs
 *app-fs/xorriso
 *app-kernel/linux-firmware
 *app-net/chrony

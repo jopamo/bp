@@ -10,6 +10,7 @@ S=${WORKDIR}/nftables-${SNAPSHOT}
 PATCHES=(
 	"${FILESDIR}"/nftables-99f2b29a16db-flex-ECHO-token.patch
 	"${FILESDIR}"/nftables-archive-tests.patch
+	"${FILESDIR}"/nftables-optional-xt-headers.patch
 )
 
 LICENSE="GPL-2"
@@ -49,12 +50,13 @@ src_configure() {
 		$(use_with !gmp mini_gmp)
 		$(use_enable static-libs static)
 		--disable-man-doc
+		--without-xtables
 	)
 	ECONF_SOURCE=${S} econf "${myconf[@]}"
 }
 
 src_test() {
-	local -x NFT_TEST_CONFIGURE_ARGS="--disable-man-doc $(use_with readline cli=readline) $(use_with !gmp mini_gmp)"
+	local -x NFT_TEST_CONFIGURE_ARGS="--disable-man-doc --without-xtables $(use_with readline cli=readline) $(use_with !gmp mini_gmp)"
 	local -x NFT_TEST_BUILD_OPTIONS="--enable-debug --disable-debug --without-cli --with-mini-gmp"
 	use readline && NFT_TEST_BUILD_OPTIONS+=" --with-cli=readline"
 	use gmp && NFT_TEST_BUILD_OPTIONS+=" --without-mini-gmp"

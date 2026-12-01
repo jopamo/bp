@@ -1,0 +1,18 @@
+xt: Include legacy rule layouts only when building libxtables support
+
+The match/target translation and compat revision query already have this
+guard. Native-only builds need neither the legacy engine headers nor
+libxtables.
+
+--- a/src/xt.c
++++ b/src/xt.c
+@@ -22,2 +22,4 @@
+ #include <linux/netfilter/nfnetlink.h>
++
++#ifdef HAVE_LIBXTABLES
+ #include <linux/netfilter/nf_tables_compat.h>
+@@ -27,4 +29,2 @@
+ #include <linux/netfilter_bridge/ebtables.h>
+-
+-#ifdef HAVE_LIBXTABLES
+ #include <xtables.h>

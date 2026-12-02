@@ -6,8 +6,5 @@
     "category": "app-kernel",
     "pn": "dracut"
   },
-  "paths": [
-    "files/dracut-honor-dmsquash-overlay-selection.patch",
-    "files/dracut-require-individual-boot-providers.patch"
-  ]
+  "paths": []
 }

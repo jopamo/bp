@@ -6,7 +6,5 @@
     "category": "xgui-tools",
     "pn": "xdg-terminal-exec"
   },
-  "paths": [
-    "files/strict-selection.sh"
-  ]
+  "paths": []
 }

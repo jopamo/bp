@@ -1,7 +1,7 @@
 # Distributed under the terms of the GNU General Public License v2
 
 BRANCH_NAME="snapshot"
-SNAPSHOT=3b5e3b3e0b6e218f5ab9cfae63a3856add71a5df
+SNAPSHOT=fa9a736b78e76987e537b800ef75e43293ebca0a
 
 PATCHES=(
 	"${FILESDIR}/perf-inject-aslr-drain-evlist.patch"

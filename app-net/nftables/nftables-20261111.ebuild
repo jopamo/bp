@@ -17,9 +17,11 @@ LICENSE="GPL-2"
 SLOT="0"
 KEYWORDS="amd64 arm64"
 
-IUSE="debug gmp readline router static-libs systemd"
+IUSE="debug gmp +json readline router static-libs systemd"
 
+RDEPEND="json? ( lib-core/jansson )"
 DEPEND="
+	${RDEPEND}
 	lib-net/libmnl
 	>=lib-net/libnftnl-20260831
 	virtual/curses
@@ -46,6 +48,7 @@ src_prepare() {
 src_configure() {
 	local myconf=(
 		$(use_enable debug)
+		$(use_with json)
 		$(use_with readline cli=readline)
 		$(use_with !gmp mini_gmp)
 		$(use_enable static-libs static)
@@ -56,7 +59,7 @@ src_configure() {
 }
 
 src_test() {
-	local -x NFT_TEST_CONFIGURE_ARGS="--disable-man-doc --without-xtables $(use_with readline cli=readline) $(use_with !gmp mini_gmp)"
+	local -x NFT_TEST_CONFIGURE_ARGS="--disable-man-doc --without-xtables $(use_with json) $(use_with readline cli=readline) $(use_with !gmp mini_gmp)"
 	local -x NFT_TEST_BUILD_OPTIONS="--enable-debug --disable-debug --without-cli --with-mini-gmp"
 	use readline && NFT_TEST_BUILD_OPTIONS+=" --with-cli=readline"
 	use gmp && NFT_TEST_BUILD_OPTIONS+=" --without-mini-gmp"

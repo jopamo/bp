@@ -16,7 +16,7 @@ DEPEND="
 	fonts/fontconfig
 	lib-core/glib
 	lib-core/libxml2
-	lib-misc/liblexa
+	lib-misc/liblexa2
 	xgui-desktop/shared-mime-info
 	xgui-lib/cairo
 	xgui-lib/pango

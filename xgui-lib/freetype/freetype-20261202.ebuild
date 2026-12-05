@@ -6,7 +6,7 @@ BRANCH_NAME="master"
 
 DESCRIPTION="A high-quality and portable font engine"
 HOMEPAGE="https://www.freetype.org/"
-SNAPSHOT=504159f2735e26d36f1f87e600d245e1f559f9de
+SNAPSHOT=f5e0fe1e18c45a7cc0eee34fc26848522bc2c924
 DLG_SNAPSHOT=395ccad2c1e0daae535c4d20bb0a3f2424648e17
 # lockstep-gitlink: DLG_SNAPSHOT SNAPSHOT subprojects/dlg
 SRC_URI="

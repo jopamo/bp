@@ -1,6 +1,6 @@
 # Distributed under the terms of the GNU General Public License v2
 
-SNAPSHOT=b919ec5376f5c00ab6c6b0acb74d00e90d41eb6b
+SNAPSHOT=94a16795108e0c89aa3148d6880e7b6bd88a9415
 
 inherit flag-o-matic
 
@@ -15,7 +15,10 @@ KEYWORDS="amd64 arm64"
 
 IUSE="static"
 
-PATCHES=( "${FILESDIR}/lsof-tests-noninteractive-ci.patch" )
+PATCHES=(
+	"${FILESDIR}/lsof-tests-noninteractive-ci.patch"
+	"${FILESDIR}/lsof-test-check-socket-family.patch"
+)
 
 src_prepare() {
 	default

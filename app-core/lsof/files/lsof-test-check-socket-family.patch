@@ -1,0 +1,23 @@
+Check that the socket family is available before examining its addresses.
+On systems without IPv6 sockets, getaddrinfo can still return an AF_INET6
+entry that Python cannot decode as an IPv6 sockaddr.
+
+--- a/tests/case-25-hostname-port-families.bash
++++ b/tests/case-25-hostname-port-families.bash
+@@ -49,11 +49,15 @@ def loopback(family):
+ sockets = []
+ for family in (socket.AF_INET, socket.AF_INET6):
++    try:
++        sock = socket.socket(family, socket.SOCK_STREAM)
++    except OSError as e:
++        print(f"SKIP: can't open a {family.name} socket: {e}")
++        sys.exit(77)
+     sockaddr, error = loopback(family)
+     if sockaddr is None:
+         print(f"SKIP: dual-family localhost unavailable: {error}")
+         sys.exit(77)
+     try:
+-        sock = socket.socket(family, socket.SOCK_STREAM)
+         sock.bind(sockaddr)
+         sock.listen(1)
+     except OSError as e:

@@ -6,7 +6,7 @@ inherit user
 
 DESCRIPTION="High-performance HTTP server and reverse proxy"
 HOMEPAGE="https://nginx.org"
-SNAPSHOT=2df4366ef5e380dd7d30f2ff5261ef6bc47252c8
+SNAPSHOT=07c14df1341e261a400b37970eca8cfa275854c0
 SRC_URI="https://github.com/nginx/nginx/archive/${SNAPSHOT}.tar.gz -> nginx-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/nginx-${SNAPSHOT}"
 

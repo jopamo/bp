@@ -6,6 +6,10 @@ DISTUTILS_EXT=1
 PYTHON_COMPAT=( python3_{13..14} )
 
 inherit distutils-r1 doins
+# lockstep-pypi-managed: true
+# lockstep-pypi-deps: begin
+RDEPEND=""
+# lockstep-pypi-deps: end
 
 DESCRIPTION="Fast, scalable distributed source control management tool"
 HOMEPAGE="https://www.mercurial-scm.org/"

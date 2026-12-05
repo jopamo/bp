@@ -1,6 +1,6 @@
 # Distributed under the terms of the GNU General Public License v2
 
-SNAPSHOT=3e35033664efd115a1ca523701f9f41a10b94b6b
+SNAPSHOT=e7b292e034b0384390d95da9e6044008c3f337d9
 
 inherit autotools flag-o-matic
 

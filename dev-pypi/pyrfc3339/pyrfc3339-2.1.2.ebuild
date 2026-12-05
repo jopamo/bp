@@ -15,8 +15,8 @@ LICENSE="MIT"
 SLOT="0"
 KEYWORDS="amd64 arm64"
 
-SRC_URI="https://files.pythonhosted.org/packages/80/7a/0e5227aa1c831fdaf579073a0ebb5ca11fc352a43fce8d2639e3ff87ff74/pyrfc3339-2.1.1.tar.gz -> ${P}.tar.gz"
-S="${WORKDIR}/pyrfc3339-2.1.1"
+SRC_URI="https://files.pythonhosted.org/packages/ab/b1/4c4a57a07bacead52ee3f16e8297dbcc84956592f6f7be8d89ba4302c668/pyrfc3339-2.1.2.tar.gz -> ${P}.tar.gz"
+S="${WORKDIR}/pyrfc3339-2.1.2"
 
 BDEPEND="
 	dev-pypi/gpep517[${PYTHON_USEDEP}]

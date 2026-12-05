@@ -4,7 +4,7 @@ inherit autotools qa-policy toolchain-funcs
 
 DESCRIPTION="Jemalloc is a general-purpose scalable concurrent allocator"
 HOMEPAGE="http://jemalloc.net/ https://github.com/jemalloc/jemalloc"
-SNAPSHOT=b37b28d77eb92e6332e5c9d282db85d76740908c
+SNAPSHOT=efcb1ab679c3c1698d872e70a258735b17e97858
 SRC_URI="https://github.com/jemalloc/jemalloc/archive/${SNAPSHOT}.tar.gz -> jemalloc-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/jemalloc-${SNAPSHOT}"
 
@@ -13,6 +13,8 @@ SLOT="0"
 KEYWORDS="amd64 arm64"
 
 IUSE="debug lazy-lock static-libs stats xmalloc"
+
+PATCHES=( "${FILESDIR}/jemalloc-failing-new-header.patch" )
 
 QA_CONFIG_IMPL_DECL_SKIP=(
 	clock_gettime_nsec_np
@@ -37,6 +39,8 @@ src_configure() {
 		$(use_enable xmalloc)
 		--disable-syscall
 	)
+	# musl exposes sbrk(), but rejects attempts to grow the break.
+	use elibc_musl && myconf+=( --disable-dss )
 	ECONF_SOURCE=${S} econf "${myconf[@]}"
 }
 

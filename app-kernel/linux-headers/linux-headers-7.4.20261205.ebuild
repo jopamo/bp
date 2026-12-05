@@ -1,7 +1,7 @@
 # Distributed under the terms of the GNU General Public License v2
 
 BRANCH_NAME="snapshot"
-SNAPSHOT=fa9a736b78e76987e537b800ef75e43293ebca0a
+SNAPSHOT=c889b08ffc247476d8cfbba70902690f3f877026
 
 K_NOUSENAME="yes"
 K_NOSETEXTRAVERSION="yes"

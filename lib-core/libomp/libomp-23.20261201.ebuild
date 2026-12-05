@@ -5,7 +5,7 @@ inherit cmake
 
 DESCRIPTION="LLVM OpenMP runtime library"
 HOMEPAGE="https://openmp.llvm.org/"
-SNAPSHOT=f51e6963e4edfefbc23dad9b81e5c762f01de4b8
+SNAPSHOT=07d1eed783f3672af9c2d126a13339cad0fe0273
 SRC_URI="https://github.com/llvm/llvm-project/archive/${SNAPSHOT}.tar.gz -> llvm-project-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/llvm-project-${SNAPSHOT}/runtimes"
 

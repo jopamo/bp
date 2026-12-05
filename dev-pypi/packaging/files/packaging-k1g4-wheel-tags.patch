@@ -1,8 +1,11 @@
 diff --git a/src/packaging/tags.py b/src/packaging/tags.py
 --- a/src/packaging/tags.py
 +++ b/src/packaging/tags.py
-@@ -921,3 +921,3 @@
-         return android_platforms()
--    elif platform.system() == "Linux":
-+    elif platform.system() in ("Linux", "k1g4"):
-         return _linux_platforms()
+@@ -937,6 +937,6 @@ def platform_tags() -> Iterator[str]:
+         case "Android":
+             return android_platforms()
+-        case "Linux":
++        case "Linux" | "k1g4":
+             return _linux_platforms()
+         case "Emscripten":
+             return _emscripten_platforms()

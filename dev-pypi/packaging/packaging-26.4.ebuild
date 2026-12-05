@@ -16,8 +16,8 @@ LICENSE="|| ( Apache-2.0 BSD-2-Clause )"
 SLOT="0"
 KEYWORDS="amd64 arm64"
 
-SRC_URI="https://files.pythonhosted.org/packages/7d/fa/3944b40b07da9ce895c0e6303a5ab7d53da063554f534556b134a54d6093/packaging-26.3.tar.gz -> ${P}.tar.gz"
-S="${WORKDIR}/packaging-26.3"
+SRC_URI="https://files.pythonhosted.org/packages/c3/75/ffb1dc0ed12352139fb4ca0e3fde4325a23e3d0f3f40efe89717bc4f557b/packaging-26.4.tar.gz -> ${P}.tar.gz"
+S="${WORKDIR}/packaging-26.4"
 
 BDEPEND="
 	dev-pypi/flit-core[${PYTHON_USEDEP}]

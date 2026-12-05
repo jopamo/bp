@@ -4,7 +4,7 @@ inherit perl-module flag-o-matic qa-policy
 
 DESCRIPTION="A perl module for parsing XML documents"
 HOMEPAGE="https://metacpan.org/release/XML-Parser"
-SNAPSHOT=5a28ad1788f618b9a910fbfb0a53493dd5df482d
+SNAPSHOT=a6c56bc09aeb319fced601564d6790ee655c325b
 SRC_URI="https://github.com/cpan-authors/XML-Parser/archive/${SNAPSHOT}.tar.gz -> ${PN}-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/${PN}-${SNAPSHOT}"
 
@@ -29,6 +29,14 @@ src_configure() {
 		"EXPATINCPATH=${EPREFIX}/usr/include"
 	)
 	perl-module_src_configure
+}
+
+src_test() {
+	# Make the bundled maps available through the test's Perl library path.
+	local encodings="${S}/blib/lib/XML/Parser/Encodings"
+	mkdir -p "${encodings}" || die
+	cp share/*.enc "${encodings}/" || die
+	perl-module_src_test
 }
 
 src_install() {

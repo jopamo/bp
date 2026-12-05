@@ -1,0 +1,71 @@
+Keep inline .symver directives with definitions that will be emitted.
+Clang without the symver attribute can move the directives into a
+ThinLTO importing module that does not emit the corresponding definition.
+
+--- a/meson.build
++++ b/meson.build
+@@ -371,6 +371,7 @@
+      versioned_symbols = 0
+ endif
+
++have_symver_attribute = false
+ if versioned_symbols == 1
+      message('Enabling versioned libc symbols')
+      public_cfg.set('LIBFUSE_BUILT_WITH_VERSIONED_SYMBOLS', 1)
+@@ -392,7 +393,8 @@
+      int main(void) {
+          return 0;
+      }'''
+-     if cc.compiles(code, args: [ '-O0', '-c', '-Werror'])
++     have_symver_attribute = cc.compiles(code, args: [ '-O0', '-c', '-Werror'])
++     if have_symver_attribute
+           message('Compiler supports symver attribute')
+           add_project_arguments('-DHAVE_SYMVER_ATTRIBUTE', language: 'c')
+      else
+--- a/lib/meson.build
++++ b/lib/meson.build
+@@ -1,7 +1,7 @@
+-libfuse_sources = ['fuse.c', 'fuse_i.h', 'fuse_loop.c', 'fuse_loop_mt.c',
+-                   'fuse_lowlevel.c', 'fuse_misc.h', 'fuse_opt.c',
++libfuse_symver_sources = ['fuse.c', 'fuse_loop_mt.c', 'fuse_lowlevel.c', 'helper.c']
++libfuse_sources = ['fuse_i.h', 'fuse_loop.c', 'fuse_misc.h', 'fuse_opt.c',
+                    'fuse_signals.c', 'buffer.c', 'cuse_lowlevel.c',
+-                   'helper.c', 'modules/subdir.c', 'mount_util.c',
++                   'modules/subdir.c', 'mount_util.c',
+                    'fuse_log.c', 'compat.c', 'util.c', 'util.h',
+                    'fuse_daemonize.c' ]
+
+@@ -50,15 +50,31 @@
+ endif
+
+ fusermount_path = join_paths(get_option('prefix'), get_option('bindir'))
++libfuse_c_args = ['-DFUSE_USE_VERSION=319',
++                  '-DFUSERMOUNT_DIR="@0@"'.format(fusermount_path)]
++symver_objects = []
++if versioned_symbols == 1 and cc.get_id() == 'clang' and not have_symver_attribute
++  # ThinLTO can import module asm together with a definition it will not emit.
++  # Keep each .symver directive in a native object with its definition.
++  symver_lib = static_library('fuse_symver', libfuse_symver_sources,
++                              include_directories: include_dirs,
++                              dependencies: deps,
++                              pic: true,
++                              c_args: libfuse_c_args + ['-fno-lto'],
++                              override_options: ['b_lto=false'])
++  symver_objects = symver_lib.extract_all_objects(recursive: false)
++else
++  libfuse_sources += libfuse_symver_sources
++endif
+ libfuse = library('fuse3',
+                   libfuse_sources,
++                  objects: symver_objects,
+                   version: base_version,
+                   soversion: '4',
+                   include_directories: include_dirs,
+                   dependencies: deps,
+                   install: true,
+                   link_depends: 'fuse_versionscript',
+-                  c_args: [ '-DFUSE_USE_VERSION=319',
+-                            '-DFUSERMOUNT_DIR="@0@"'.format(fusermount_path) ],
++                  c_args: libfuse_c_args,
+                   link_args: ['-Wl,--version-script,' + meson.current_source_dir()
+                               + '/fuse_versionscript' ])

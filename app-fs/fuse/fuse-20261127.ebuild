@@ -4,7 +4,7 @@ inherit meson
 
 DESCRIPTION="An interface for filesystems implemented in userspace"
 HOMEPAGE="https://github.com/libfuse/libfuse"
-SNAPSHOT=53f866b066595d36047b94c67205adb7dc450099
+SNAPSHOT=a007dfb1f8b1545b2b6501e59e39fd30889f1cba
 SRC_URI="https://github.com/libfuse/libfuse/archive/${SNAPSHOT}.tar.gz -> ${PN}-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/libfuse-${SNAPSHOT}"
 
@@ -15,6 +15,7 @@ DEPEND="elibc_musl? ( lib-core/musl-bsd )"
 BDEPEND="app-dev/pkgconf"
 PATCHES=(
 	"${FILESDIR}"/${PN}-clang-compat.patch
+	"${FILESDIR}"/${PN}-clang-thinlto-symver.patch
 	"${FILESDIR}"/${PN}-mount-service-syscall-wrappers.patch
 )
 

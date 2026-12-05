@@ -6,7 +6,7 @@ inherit cmake
 
 DESCRIPTION="OpenShot audio playback and editing library"
 HOMEPAGE="https://www.openshot.org/ https://github.com/OpenShot/libopenshot-audio"
-SNAPSHOT=7504624e07ea958ba5dcff2b7c1f261b47289b2b
+SNAPSHOT=63dacb9b52f8e8fb8ffc03079e2be2ab058689ef
 SRC_URI="https://github.com/OpenShot/libopenshot-audio/archive/${SNAPSHOT}.tar.gz -> ${PN}-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/${PN}-${SNAPSHOT}"
 

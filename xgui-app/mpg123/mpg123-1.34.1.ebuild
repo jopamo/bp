@@ -1,6 +1,6 @@
 # Distributed under the terms of the GNU General Public License v2
 
-inherit flag-o-matic
+inherit autotools flag-o-matic
 
 DESCRIPTION="a realtime MPEG 1.0/2.0/2.5 audio player for layers 1, 2 and 3"
 HOMEPAGE="https://www.mpg123.org/"
@@ -21,8 +21,11 @@ BDEPEND="
 	app-dev/pkgconf
 "
 
+PATCHES=( "${FILESDIR}/mpg123-test-id3v2-config.patch" )
+
 src_prepare() {
 	default
+	eautoreconf
 	append-flags "-fpermissive -std=gnu17"
 }
 

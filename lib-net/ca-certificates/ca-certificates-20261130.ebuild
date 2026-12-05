@@ -4,7 +4,7 @@ inherit python-any-r1
 
 DESCRIPTION="Common CA Certificates PEM files"
 HOMEPAGE="https://packages.debian.org/sid/ca-certificates"
-SNAPSHOT=5bee010adca85eb867534f6445735ad5cc0dc6f3
+SNAPSHOT=119d1606814d776252a25e35624cec0ae4627955
 SRC_URI="https://salsa.debian.org/debian/ca-certificates/-/archive/${SNAPSHOT}/ca-certificates-${SNAPSHOT}.tar.bz2"
 S="${WORKDIR}/ca-certificates-${SNAPSHOT}"
 

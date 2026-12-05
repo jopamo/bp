@@ -4,7 +4,7 @@ inherit autotools qa-policy
 
 DESCRIPTION="X.Org XScrnSaver library"
 HOMEPAGE="https://www.x.org/wiki/"
-SNAPSHOT=723953c9a8dba44bcb1866cf06a54be74fbb8089
+SNAPSHOT=dbbc1e769a121356f2996e98cdf8160cfa8e8ac8
 SRC_URI="https://gitlab.freedesktop.org/xorg/lib/libXScrnSaver/-/archive/${SNAPSHOT}/libXScrnSaver-${SNAPSHOT}.tar.bz2 -> libXScrnSaver-${SNAPSHOT}.tar.bz2"
 S="${WORKDIR}/libxscrnsaver-${SNAPSHOT}"
 

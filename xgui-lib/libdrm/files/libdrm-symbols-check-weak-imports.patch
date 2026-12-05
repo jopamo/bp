@@ -1,0 +1,14 @@
+Skip undefined weak imports in the export check. LLVM nm may print an
+address and a size for these entries, so the field count is not enough.
+
+--- a/symbols-check.py
++++ b/symbols-check.py
+@@ -30,7 +30,7 @@ def get_symbols(nm, lib):
+                                      stderr=open(os.devnull, 'w')).decode("ascii")
+     for line in output.splitlines():
+         fields = line.split()
+-        if len(fields) == 2 or fields[1] == 'U':
++        if len(fields) < 3 or fields[1] in ('U', 'w', 'v'):
+             continue
+         symbol_name = fields[0]
+         if platform_name == 'Linux':

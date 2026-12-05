@@ -4,7 +4,7 @@ inherit meson flag-o-matic
 
 DESCRIPTION="Userspace interface to the Linux kernel DRM subsystem"
 HOMEPAGE="https://dri.freedesktop.org/"
-SNAPSHOT=33fab8cbca7f7581e955a675597d14412702edc4
+SNAPSHOT=92e145ce8f6aa0d22ed52e29e81845008d53c3d3
 SRC_URI="https://gitlab.freedesktop.org/mesa/drm/-/archive/${SNAPSHOT}/drm-${SNAPSHOT}.tar.bz2 -> drm-${SNAPSHOT}.tar.bz2"
 S="${WORKDIR}/libdrm-${SNAPSHOT}"
 
@@ -13,6 +13,8 @@ SLOT="0"
 KEYWORDS="amd64 arm64"
 
 IUSE="amdgpu exynos intel libkms nouveau omap radeon udev valgrind"
+
+PATCHES=( "${FILESDIR}/libdrm-symbols-check-weak-imports.patch" )
 
 DEPEND="
 	xgui-tools/util-macros

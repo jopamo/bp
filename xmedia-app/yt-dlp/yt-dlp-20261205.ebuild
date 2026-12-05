@@ -13,7 +13,7 @@ RDEPEND=""
 DESCRIPTION="a command-line program to download videos from YouTube.com and a few more sites"
 HOMEPAGE="https://github.com/yt-dlp/yt-dlp"
 
-SNAPSHOT=1507b26936b46d8613b3df197184a1fa1530afac
+SNAPSHOT=cf8ce41aae220a49bb23194afb7785059a1aa523
 SRC_URI="https://github.com/yt-dlp/yt-dlp/archive/${SNAPSHOT}.tar.gz -> ${PN}-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/yt-dlp-${SNAPSHOT}"
 

@@ -1,2 +1,4 @@
 ../../../core/arm64/musl
+../../musl-seed
+../../../features/default
 ../../base

@@ -61,6 +61,7 @@ SECURITY_FLAGS="-D_GLIBCXX_ASSERTIONS=1 -fstack-protector-strong -fstack-clash-p
 # LTO is default policy
 LTO_FLAGS="-flto=auto -fno-semantic-interposition"
 LTO_COMPILE_FLAGS="${LTO_FLAGS}"
+LTO_FORTRAN_FLAGS="${LTO_FLAGS}"
 LTO_LINK_FLAGS="${LTO_FLAGS}"
 
 # Keep default empty so systems can opt in via feature profiles

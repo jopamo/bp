@@ -1,0 +1,12 @@
+# The first pass can use a GNU seed before LLVM and its wrappers exist.
+# features/default assembles the final flags after this override.
+CC="cc"
+CXX="c++"
+CPP="cpp"
+AR="ar"
+RANLIB="ranlib"
+NM="nm"
+LTO_FLAGS="-flto=auto -fno-semantic-interposition"
+LTO_COMPILE_FLAGS="${LTO_FLAGS}"
+LTO_LINK_FLAGS="${LTO_FLAGS}"
+LTO_FORTRAN_FLAGS="${LTO_FLAGS}"

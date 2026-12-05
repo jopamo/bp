@@ -1,2 +1,4 @@
 ../../../core/amd64/musl
+../../musl-seed
+../../../features/default
 ../../base

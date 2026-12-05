@@ -1,5 +1,7 @@
 # Distributed under the terms of the GNU General Public License v2
 
+inherit flag-o-matic
+
 DESCRIPTION="console display library"
 HOMEPAGE="https://invisible-island.net/ncurses/ https://www.gnu.org/software/ncurses/"
 
@@ -11,7 +13,12 @@ LICENSE="MIT"
 SLOT="0"
 KEYWORDS="amd64 arm64"
 
+PATCHES=( "${FILESDIR}/ncurses5-compat-link-test-whitespace.patch" )
+
 src_configure() {
+	# The ABI 5 map lists optional symbols that this configuration omits.
+	append-ldflags -Wl,--undefined-version
+
 	local myconf=(
 		--disable-pc-files
 		--disable-stripping

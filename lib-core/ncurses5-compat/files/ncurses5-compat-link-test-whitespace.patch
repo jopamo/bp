@@ -1,0 +1,15 @@
+Remove leading spaces left by an empty NCURSES_CONST in the ABI 5
+link-test generator before prefixing the function name.
+
+--- a/ncurses/base/MKlib_gen.sh
++++ b/ncurses/base/MKlib_gen.sh
+@@ -504,4 +504,5 @@
+-					gsub(/ (bool|int|short|attr_t|chtype|wchar_t|NCURSES_BOOL|NCURSES_OUTC|NCURSES_OUTC_sp|va_list) /," ",value);
++					gsub(/ (bool|int|short|attr_t|chtype|wchar_t|NCURSES_BOOL|NCURSES_OUTC|NCURSES_OUTC_sp|va_list) /," ",value);
+-					gsub(/ void /,"",value);
++					gsub(/ void /,"",value);
++					sub(/^ +/,"",value);
+-					sub(/^/,"call_",value);
++					sub(/^/,"call_",value);
+-					gsub(/ (a[0-9]|z) /, " 0 ", value);
++					gsub(/ (a[0-9]|z) /, " 0 ", value);

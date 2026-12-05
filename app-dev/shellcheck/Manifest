@@ -122,4 +122,4 @@ DIST hackage-vector-stream-0.1.0.1-r4.cabal 1642 BLAKE3 ae804f5a85ab0ef89757c022
 DIST hackage-vector-stream-0.1.0.1.tar.gz 12577 BLAKE3 657fd5da8cb742b6439f8daddd8666a1b138eff5020c49ad9fe2b3c128481e6c
 DIST hackage-witherable-0.5-r2.cabal 2355 BLAKE3 79ffc6e18b13e4cc76cb8bd5253f29977f1cbb939ba4e7dda228acfc875c8d6b
 DIST hackage-witherable-0.5.tar.gz 10819 BLAKE3 6a9bbe4e5771b062a4b1b1e8bcaf4db7121982522fc47a86e51c059ccbb14948
-DIST shellcheck-70f8c60a55cfd4a682196e6d84588dd5adf5d402.tar.gz 489229 BLAKE3 76413fa2f70382b93d95ef6b0b22ade4610f1fbe69f44b27230c2576f9bbdcb1
+DIST shellcheck-434aefb82261d2f57bcaaa4530c883d45abbb908.tar.gz 495423 BLAKE3 2500910bc5549b8af52af1680b9ff8da4b6b0be1623970f61ccf6121c263036f

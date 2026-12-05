@@ -15,8 +15,8 @@ LICENSE="MIT"
 SLOT="0"
 KEYWORDS="amd64 arm64"
 
-SRC_URI="https://files.pythonhosted.org/packages/08/72/fc01563df95c189a9f65850096bdc205bc2fe37da6c740cd64afaf18d07e/tomlkit-0.15.2.tar.gz -> ${P}.tar.gz"
-S="${WORKDIR}/tomlkit-0.15.2"
+SRC_URI="https://files.pythonhosted.org/packages/c9/85/4a7c68111c057a6498f5bc721ef93b388b420bb31d7020759f18a5f0c2ec/tomlkit-0.15.3.tar.gz -> ${P}.tar.gz"
+S="${WORKDIR}/tomlkit-0.15.3"
 
 BDEPEND="
 	dev-pypi/gpep517[${PYTHON_USEDEP}]

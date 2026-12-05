@@ -6,7 +6,7 @@ inherit flag-o-matic qa-policy
 
 DESCRIPTION="A SQL Database Engine in a C Library"
 HOMEPAGE="https://sqlite.org/"
-SNAPSHOT=a226eee56b6cc4a929eab3f260de385353a8104d
+SNAPSHOT=4acb64fbd3de908425d9c87f428cbc7f3359f548
 SRC_URI="https://github.com/sqlite/sqlite/archive/${SNAPSHOT}.tar.gz -> ${PN}-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/sqlite-${SNAPSHOT}"
 
@@ -22,6 +22,8 @@ DEPEND="
     lib-core/readline
     lib-core/zlib
 "
+
+PATCHES=( "${FILESDIR}/sqlite-check-test-status-and-portable-expectations.patch" )
 
 src_configure() {
     qa-policy-configure

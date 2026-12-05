@@ -1,0 +1,64 @@
+Pass negative-leading patterns to Tcl as patterns, not options. Check
+page cache splitting relative to each allocator’s allocation sizes.
+Return a failure status from the test runner when a test job fails.
+
+--- a/test/tester.tcl
++++ b/test/tester.tcl
+@@ -750 +750 @@
+-            set ok [regexp $re $result]
++            set ok [regexp -- $re $result]
+@@ -775 +775 @@
+-            set ok [regexp $re $result]
++            set ok [regexp -- $re $result]
+--- a/test/dbstatus.test
++++ b/test/dbstatus.test
+@@ -385 +385 @@
+-    proc do_cacheused_test {tn db res} {
++    proc cacheused_values {db} {
+@@ -388,3 +388 @@
+-      set cu [lindex $cu 1]
+-      set pcu [lindex $pcu 1]
+-      uplevel [list do_test $tn [list list $cu $pcu] "#/$res/"]
++      return [list [lindex $cu 1] [lindex $pcu 1]]
+@@ -400 +398,8 @@
+-    do_cacheused_test 4.0.1 db { 4568 4568 }
++    # Cache accounting includes allocator-dependent pager overhead.
++    # A database with a table has at least two cached pages. Check
++    # sharing against the measured single-connection size.
++    lassign [cacheused_values db] mainBytes partBytes
++    set mainPageSize [db one {PRAGMA main.page_size}]
++    do_test 4.0.1 {
++      expr {$mainBytes >= 2*$mainPageSize && $partBytes == $mainBytes}
++    } 1
+@@ -405 +410,6 @@
+-    do_cacheused_test 4.1.1 db { 9000 9000 }
++    lassign [cacheused_values db] totalBytes partBytes
++    set tempBytes [expr {$totalBytes - $mainBytes}]
++    set tempPageSize [db one {PRAGMA temp.page_size}]
++    do_test 4.1.1 {
++      expr {$tempBytes >= 2*$tempPageSize && $partBytes == $totalBytes}
++    } 1
+@@ -408,2 +418,3 @@
+-    do_cacheused_test 4.2.1 db2 { 4568 2284 }
+-    do_cacheused_test 4.2.2 db { 9000 6716 }
++    set halfMain [expr {$mainBytes / 2}]
++    do_test 4.2.1 {cacheused_values db2} [list $mainBytes $halfMain]
++    do_test 4.2.2 {cacheused_values db} [list $totalBytes [expr {$tempBytes + $halfMain}]]
+@@ -411 +422 @@
+-    do_cacheused_test 4.2.3 db2 { 4568 4568 }
++    do_test 4.2.3 {cacheused_values db2} [list $mainBytes $mainBytes]
+@@ -413 +424 @@
+-    do_cacheused_test 4.2.4 db2 { 4568 2284 }
++    do_test 4.2.4 {cacheused_values db2} [list $mainBytes $halfMain]
+--- a/test/testrunner.tcl
++++ b/test/testrunner.tcl
+@@ -1888 +1888 @@
+-
++  return [expr {$nErr > 0 || $totalerr > 0}]
+@@ -1955,0 +1956 @@
++set test_failed 0
+@@ -1966 +1967 @@
+-  run_testset
++  set test_failed [run_testset]
+@@ -1968,0 +1970 @@
++exit $test_failed

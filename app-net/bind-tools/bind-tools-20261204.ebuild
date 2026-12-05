@@ -1,6 +1,6 @@
 # Distributed under the terms of the GNU General Public License v2
 
-SNAPSHOT=e68fc6f174308c9def1f6e8715d790a498b65fbb
+SNAPSHOT=9e36aa929eb00b752def6f15257c7d17b0d5d29d
 
 inherit meson
 

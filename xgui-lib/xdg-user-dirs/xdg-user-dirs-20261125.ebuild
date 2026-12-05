@@ -4,7 +4,7 @@ inherit meson
 
 DESCRIPTION="a tool to help manage well known user directories"
 HOMEPAGE="https://www.freedesktop.org/wiki/Software/xdg-user-dirs/"
-SNAPSHOT=15e94fbf7a6e62bc788c6309c50d3ea376f8b491
+SNAPSHOT=9958a20f6cc2dd1addb063efcea059c094e3c446
 SRC_URI="https://gitlab.freedesktop.org/xdg/xdg-user-dirs/-/archive/${SNAPSHOT}/xdg-user-dirs-${SNAPSHOT}.tar.bz2 -> xdg-user-dirs-${SNAPSHOT}.tar.bz2"
 S="${WORKDIR}/xdg-user-dirs-${SNAPSHOT}"
 

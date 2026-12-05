@@ -12,7 +12,7 @@ if [[ ${PV} == *9999 ]]; then
 	EGIT_BRANCH="$(ver_cut 1-2)"
 	inherit git-r3
 else
-SNAPSHOT=3763645c4a95f7b026faeaac27312c1f29bb3b36
+SNAPSHOT=49f57fb4ec569ea2776fd8686fa720a2f9fb9b6b
 	SRC_URI="https://github.com/erlang/otp/archive/${SNAPSHOT}.tar.gz -> ${PN}-${SNAPSHOT}.tar.gz"
 	S=${WORKDIR}/otp-${SNAPSHOT}
 fi
@@ -24,6 +24,7 @@ KEYWORDS="amd64 arm64"
 IUSE="java kpoll odbc sctp ssl systemd tk wxwidgets"
 
 PATCHES=(
+	"${FILESDIR}"/erlang-jit-include-cstdlib.patch
 	"${FILESDIR}"/erlang-27.0-dont-ignore-LDFLAGS.patch
 	"${FILESDIR}"/erlang-24.0.2-serial-configure.patch
 	"${FILESDIR}"/erlang-26.2.4-test-errorinfo.patch

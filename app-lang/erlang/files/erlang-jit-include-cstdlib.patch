@@ -1,0 +1,23 @@
+Include <cstdlib> explicitly for std::abs and std::qsort.
+
+--- a/erts/emulator/beam/jit/beam_jit_common.hpp
++++ b/erts/emulator/beam/jit/beam_jit_common.hpp
+@@ -25,6 +25,7 @@
+
+ #include <asmjit/core.h>
+
++#include <cstdlib>
+ #include <string>
+ #include <vector>
+ #include <unordered_map>
+--- a/erts/emulator/beam/jit/beam_jit_common.cpp
++++ b/erts/emulator/beam/jit/beam_jit_common.cpp
+@@ -19,6 +19,8 @@
+  *
+  * %CopyrightEnd%
+  */
++
++#include <cstdlib>
+
+ #include "beam_jit_common.hpp"
+ #include "beam_asm.hpp"

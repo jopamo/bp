@@ -4,7 +4,7 @@ inherit meson doins
 
 DESCRIPTION="CCID free software driver"
 HOMEPAGE="https://ccid.apdu.fr https://github.com/LudovicRousseau/CCID"
-SNAPSHOT=9f3ed8028dd00301270fb2e195047ca3329cda0e
+SNAPSHOT=18d713ddf5a09be2b884b9e3bd8d8cb13096dbfb
 SRC_URI="https://github.com/LudovicRousseau/ccid/archive/${SNAPSHOT}.tar.gz -> ccid-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/CCID-${SNAPSHOT}"
 

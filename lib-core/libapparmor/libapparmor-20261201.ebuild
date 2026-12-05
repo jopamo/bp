@@ -13,7 +13,7 @@ RDEPEND=""
 # lockstep-pypi-deps: end
 DESCRIPTION="Library to support AppArmor userspace utilities"
 HOMEPAGE="https://gitlab.com/apparmor/apparmor/wikis/home"
-SNAPSHOT=8f7e3c0555dfe366f9d04b7b4b8035ae18d957a4
+SNAPSHOT=798530e7abdc042e7be2cb1605736f71ef77c707
 SRC_URI="https://gitlab.com/apparmor/apparmor/-/archive/${SNAPSHOT}/apparmor-${SNAPSHOT}.tar.bz2 -> apparmor-${SNAPSHOT}.tar.bz2"
 S="${WORKDIR}/apparmor-${SNAPSHOT}/libraries/${PN}"
 

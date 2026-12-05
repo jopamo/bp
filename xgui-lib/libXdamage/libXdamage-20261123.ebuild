@@ -4,7 +4,7 @@ inherit autotools qa-policy
 
 DESCRIPTION="X.Org Xdamage library"
 HOMEPAGE="https://www.x.org/wiki/"
-SNAPSHOT=067b7cab296c7e5902275f39adef38f16a3418df
+SNAPSHOT=07721c0f7b5886270ff782f4f9a2956e42690239
 SRC_URI="https://gitlab.freedesktop.org/xorg/lib/libXdamage/-/archive/${SNAPSHOT}/libXdamage-${SNAPSHOT}.tar.bz2 -> libXdamage-${SNAPSHOT}.tar.bz2"
 S="${WORKDIR}/libxdamage-${SNAPSHOT}"
 

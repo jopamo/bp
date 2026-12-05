@@ -6,7 +6,7 @@ inherit toolchain-funcs flag-o-matic
 
 DESCRIPTION="Tree-sitter is a parser generator tool and an incremental parsing library"
 HOMEPAGE="https://github.com/tree-sitter/tree-sitter"
-SNAPSHOT=a5ea5ed446a5dd678aa0c36c5cf43c632cc1d923
+SNAPSHOT=13af32753b8db5fb2966ba85b25ff1cb0ac705d6
 SRC_URI="https://github.com/tree-sitter/tree-sitter/archive/${SNAPSHOT}.tar.gz -> tree-sitter-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/tree-sitter-${SNAPSHOT}"
 
@@ -18,6 +18,16 @@ src_prepare() {
 	append-flags -ffat-lto-objects
 	default
 	tc-export CC
+}
+
+src_test() {
+	local -x CFLAGS="${CFLAGS}"
+	if use elibc_musl && tc-is-clang; then
+		# cc-rs defaults to Rust's target spelling when linking test grammars.
+		# Clang's startup objects and builtins are installed under CHOST.
+		append-cflags "--target=${CHOST}"
+	fi
+	default
 }
 
 src_install() {

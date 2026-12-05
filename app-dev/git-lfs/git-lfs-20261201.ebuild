@@ -1,6 +1,6 @@
 # Distributed under the terms of the GNU General Public License v2
 
-SNAPSHOT=33752a72ba9a30fc591a8a58ed8fc55197a36928
+SNAPSHOT=32ca766f6fa02c8ba2045a28bd5a78a2af7c32a1
 
 inherit go-module
 
@@ -54,8 +54,8 @@ EGO_SUM=(
 	"github.com/jcmturner/rpc/v2 v2.0.3/go.mod"
 	"github.com/jmhodges/clock v1.2.0"
 	"github.com/jmhodges/clock v1.2.0/go.mod"
-	"github.com/klauspost/compress v1.20.3"
-	"github.com/klauspost/compress v1.20.3/go.mod"
+	"github.com/klauspost/compress v1.20.5"
+	"github.com/klauspost/compress v1.20.5/go.mod"
 	"github.com/leonelquinteros/gotext v1.7.2"
 	"github.com/leonelquinteros/gotext v1.7.2/go.mod"
 	"github.com/mattn/go-isatty v0.0.24"
@@ -93,24 +93,24 @@ EGO_SUM=(
 	"golang.org/x/crypto v0.0.0-20190308221718-c2843e01d9a2/go.mod"
 	"golang.org/x/crypto v0.0.0-20200622213623-75b288015ac9/go.mod"
 	"golang.org/x/crypto v0.0.0-20201112155050-0c6587e931a9/go.mod"
-	"golang.org/x/crypto v0.58.0"
-	"golang.org/x/crypto v0.58.0/go.mod"
+	"golang.org/x/crypto v0.59.0"
+	"golang.org/x/crypto v0.59.0/go.mod"
 	"golang.org/x/net v0.0.0-20190404232315-eb5bcb51f2a3/go.mod"
 	"golang.org/x/net v0.0.0-20200114155413-6afb5195e5aa/go.mod"
 	"golang.org/x/net v0.0.0-20201021035429-f5854403a974/go.mod"
-	"golang.org/x/net v0.61.0"
-	"golang.org/x/net v0.61.0/go.mod"
-	"golang.org/x/sync v0.24.0"
-	"golang.org/x/sync v0.24.0/go.mod"
+	"golang.org/x/net v0.63.0"
+	"golang.org/x/net v0.63.0/go.mod"
+	"golang.org/x/sync v0.25.0"
+	"golang.org/x/sync v0.25.0/go.mod"
 	"golang.org/x/sys v0.0.0-20190215142949-d0b11bdaac8a/go.mod"
 	"golang.org/x/sys v0.0.0-20190412213103-97732733099d/go.mod"
 	"golang.org/x/sys v0.0.0-20200930185726-fdedc70b468f/go.mod"
-	"golang.org/x/sys v0.49.0"
-	"golang.org/x/sys v0.49.0/go.mod"
+	"golang.org/x/sys v0.50.0"
+	"golang.org/x/sys v0.50.0/go.mod"
 	"golang.org/x/text v0.3.0/go.mod"
 	"golang.org/x/text v0.3.3/go.mod"
-	"golang.org/x/text v0.43.0"
-	"golang.org/x/text v0.43.0/go.mod"
+	"golang.org/x/text v0.44.0"
+	"golang.org/x/text v0.44.0/go.mod"
 	"golang.org/x/tools v0.0.0-20180917221912-90fa682c2a6e/go.mod"
 	"gopkg.in/check.v1 v0.0.0-20161208181325-20d25e280405/go.mod"
 	"gopkg.in/yaml.v2 v2.2.2/go.mod"

@@ -11,12 +11,12 @@ inherit distutils-r1
 
 DESCRIPTION="Python wrapper module around the OpenSSL library"
 HOMEPAGE="https://pyopenssl.org/"
-LICENSE="metapackage"
+LICENSE="Apache-2.0"
 SLOT="0"
 KEYWORDS="amd64 arm64"
 
-SRC_URI="https://files.pythonhosted.org/packages/3f/e8/7325d258199b159eb2c03fe32107533e2832e70e63f4fb88a6aa00023201/pyopenssl-26.4.0.tar.gz -> ${P}.tar.gz"
-S="${WORKDIR}/pyopenssl-26.4.0"
+SRC_URI="https://files.pythonhosted.org/packages/ae/f8/288355ae9e0b7e21b600807009cc3494bc90234c643b75c400ec51e9060a/pyopenssl-26.5.1.tar.gz -> ${P}.tar.gz"
+S="${WORKDIR}/pyopenssl-26.5.1"
 
 # lockstep-pypi-deps: begin
 RDEPEND+="

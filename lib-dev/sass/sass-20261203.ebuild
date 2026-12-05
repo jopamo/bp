@@ -5,7 +5,7 @@ inherit meson
 DESCRIPTION="A C/C++ implementation of a Sass CSS compiler"
 HOMEPAGE="https://github.com/sass/libsass"
 
-SNAPSHOT=3e63f12837fcc790e52ce46e78906b06d9cfe9d8
+SNAPSHOT=3c8e0b897ee187ad3ffa0816f032f491ce97702b
 SRC_URI="https://gitlab.com/pjo/sass/-/archive/${SNAPSHOT}/${PN}-${SNAPSHOT}.tar.bz2"
 S="${WORKDIR}/${PN}-${SNAPSHOT}"
 

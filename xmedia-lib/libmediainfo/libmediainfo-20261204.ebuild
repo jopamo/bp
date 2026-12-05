@@ -4,7 +4,7 @@ inherit autotools flag-o-matic
 
 DESCRIPTION="MediaInfo libraries"
 HOMEPAGE="https://mediaarea.net/mediainfo/ https://github.com/MediaArea/MediaInfoLib"
-SNAPSHOT=06e2338f94f3edbf8f1c5311badd03df9e752009
+SNAPSHOT=847c7ba92133f24331540c71b5c85a742263eec4
 SRC_URI="https://github.com/MediaArea/MediaInfoLib/archive/${SNAPSHOT}.tar.gz -> MediaInfoLib-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/MediaInfoLib-${SNAPSHOT}/Project/GNU/Library"
 
@@ -18,7 +18,7 @@ RESTRICT="test"
 
 DEPEND="
 	lib-dev/tinyxml2
-	>=xmedia-lib/libzen-20261123
+	>=xmedia-lib/libzen-20261130
 "
 
 src_prepare() {

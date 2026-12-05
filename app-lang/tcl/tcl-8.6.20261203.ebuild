@@ -6,7 +6,7 @@ inherit autotools
 
 DESCRIPTION="tcltk/tcl - Tool Command Language"
 HOMEPAGE="http://www.tcl.tk/"
-SNAPSHOT=8c6bb94366468eea835e41605340bc58f2cb5d9a
+SNAPSHOT=ac27bba16332b704a1d1f1738c0894b362cad6d5
 SRC_URI="https://github.com/tcltk/tcl/archive/${SNAPSHOT}.tar.gz -> ${PN}-${SNAPSHOT}.tar.gz"
 S=${WORKDIR}/tcl-${SNAPSHOT}/unix
 
@@ -31,7 +31,8 @@ src_prepare() {
 	pushd "${S%/*}" >/dev/null || die
 	eapply "${FILESDIR}"/${PN}-async-socket-replacement.patch
 	eapply "${FILESDIR}"/${PN}-test-sandbox-environment.patch
-	eapply "${FILESDIR}"/${PN}-cwd-errors-and-zlib-tests.patch
+	eapply "${FILESDIR}"/${PN}-zlib-round-trip-tests.patch
+	eapply "${FILESDIR}"/${PN}-test-musl-locale.patch
 	popd >/dev/null || die
 	eautoreconf
 }
@@ -41,6 +42,7 @@ src_configure() {
 }
 
 src_test() {
+	local -x TCL_TEST_LIBC="${ELIBC}"
 	ERROR_ON_FAILURES=1 emake test
 }
 

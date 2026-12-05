@@ -1,0 +1,17 @@
+Check the actual musl codeset for the Japanese locale. Retain the
+existing EUC-JP and HP-UX expectations on other libc implementations.
+
+--- a/tests/unixInit.test
++++ b/tests/unixInit.test
+@@ -106,7 +106,10 @@
+     set enc [gets $f]
+     close $f
+     set validEncodings [list euc-jp]
+-    if {[string match HP-UX $tcl_platform(os)]} {
++    if {[info exists env(TCL_TEST_LIBC)] && $env(TCL_TEST_LIBC) eq "musl"} {
++        # musl reports UTF-8 for non-C locales, including "japanese".
++        set validEncodings [list utf-8]
++    } elseif {[string match HP-UX $tcl_platform(os)]} {
+ 	# Some older HP-UX systems need us to accept this as valid Bug 453883
+ 	# reports that newer HP-UX systems report euc-jp like everybody else.
+ 	lappend validEncodings shiftjis

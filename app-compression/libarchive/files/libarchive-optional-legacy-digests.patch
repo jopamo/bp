@@ -1,0 +1,243 @@
+Mark MD5 and RIPEMD-160 unavailable when the selected provider refuses them.
+Preserve XAR support for other checksums; reject MD5 rather than treating it as none.
+
+--- a/configure.ac
++++ b/configure.ac
+@@ -1292,9 +1292,16 @@
+ dnl Additional requirements
+ AC_SYS_LARGEFILE
+ 
++AC_ARG_ENABLE([md5],
++  AS_HELP_STRING([--disable-md5], [Do not enable MD5 checksums]),
++  [archive_enable_MD5=$enableval])
++AC_ARG_ENABLE([rmd160],
++  AS_HELP_STRING([--disable-rmd160], [Do not enable RIPEMD-160 checksums]),
++  [archive_enable_RMD160=$enableval])
++
+ dnl NOTE: Crypto checks must run last.
+ AC_DEFUN([CRYPTO_CHECK], [
+-  if test "$found_$1" != yes; then
++  if test "$found_$1" != yes && test "$archive_enable_$1" != no; then
+     saved_CPPFLAGS="$CPPFLAGS"
+     CPPFLAGS="$CPPFLAGS -I. -I$srcdir -I$srcdir/libarchive"
+     touch "check_crypto_md.h"
+@@ -1358,15 +1365,17 @@
+     if test "x$with_cng" != "xno"; then
+ 	dnl bcrypt supports these algorithms on all available versions
+         found_WIN=yes
+-        found_MD5=yes
+         found_SHA1=yes
+         found_SHA256=yes
+         found_SHA384=yes
+         found_SHA512=yes
+         AC_DEFINE(ARCHIVE_CRYPTO_WIN, 1,
+ 	    [ Use Windows CNG (Crypto Next Generation)])
+-        AC_DEFINE(ARCHIVE_CRYPTO_MD5_WIN, 1,
+-	    [ MD5 via ARCHIVE_CRYPTO_MD5_WIN supported.])
++        AS_IF([test "x$archive_enable_MD5" != xno], [
++            found_MD5=yes
++            AC_DEFINE(ARCHIVE_CRYPTO_MD5_WIN, 1,
++                [ MD5 via ARCHIVE_CRYPTO_MD5_WIN supported.])
++        ])
+         AC_DEFINE(ARCHIVE_CRYPTO_SHA1_WIN, 1,
+ 	    [ SHA1 via ARCHIVE_CRYPTO_SHA1_WIN supported.])
+         AC_DEFINE(ARCHIVE_CRYPTO_SHA256_WIN, 1,
+--- a/libarchive/archive_read_support_format_xar.c
++++ b/libarchive/archive_read_support_format_xar.c
+@@ -55,11 +55,11 @@
+ 
+ #if !defined(ARCHIVE_XML_READ) ||\
+     !defined(HAVE_ZLIB_H) || \
+-    !defined(ARCHIVE_HAS_MD5) || !defined(ARCHIVE_HAS_SHA1)
++    !defined(ARCHIVE_HAS_SHA1)
+ /*
+  * xar needs several external libraries.
+  *   o libxml2, expat or (Windows only) xmllite --- XML parser
+- *   o openssl or MD5/SHA1 hash function
++ *   o SHA1 hash function (MD5 is optional)
+  *   o zlib
+  *   o bzlib2 (option)
+  *   o liblzma (option)
+@@ -1353,9 +1353,11 @@
+ 	case CKSUM_SHA1:
+ 		archive_sha1_init(&(sumwrk->sha1ctx));
+ 		break;
++#ifdef ARCHIVE_HAS_MD5
+ 	case CKSUM_MD5:
+ 		archive_md5_init(&(sumwrk->md5ctx));
+ 		break;
++#endif
+ #ifdef ARCHIVE_HAS_SHA256
+ 	case CKSUM_SHA256:
+ 		archive_sha256_init(&(sumwrk->sha256ctx));
+@@ -1382,9 +1384,11 @@
+ 	case CKSUM_SHA1:
+ 		archive_sha1_update(&(sumwrk->sha1ctx), buff, size);
+ 		break;
++#ifdef ARCHIVE_HAS_MD5
+ 	case CKSUM_MD5:
+ 		archive_md5_update(&(sumwrk->md5ctx), buff, size);
+ 		break;
++#endif
+ #ifdef ARCHIVE_HAS_SHA256
+ 	case CKSUM_SHA256:
+ 		archive_sha256_update(&(sumwrk->sha256ctx), buff, size);
+@@ -1413,12 +1417,14 @@
+ 		    memcmp(val, sum, SHA1_SIZE) != 0)
+ 			r = ARCHIVE_FAILED;
+ 		break;
++#ifdef ARCHIVE_HAS_MD5
+ 	case CKSUM_MD5:
+ 		archive_md5_final(&(sumwrk->md5ctx), sum);
+ 		if (len != MD5_SIZE ||
+ 		    memcmp(val, sum, MD5_SIZE) != 0)
+ 			r = ARCHIVE_FAILED;
+ 		break;
++#endif
+ #ifdef ARCHIVE_HAS_SHA256
+ 	case CKSUM_SHA256:
+ 		archive_sha256_final(&(sumwrk->sha256ctx), sum);
+--- a/libarchive/archive_write_set_format_xar.c
++++ b/libarchive/archive_write_set_format_xar.c
+@@ -70,11 +70,11 @@
+ 
+ #if !defined(ARCHIVE_XML_WRITE) ||\
+     !defined(HAVE_ZLIB_H) || \
+-    !defined(ARCHIVE_HAS_MD5) || !defined(ARCHIVE_HAS_SHA1)
++    !defined(ARCHIVE_HAS_SHA1)
+ /*
+  * xar needs several external libraries.
+  *   o libxml2 or xmllite (on Windows)
+- *   o openssl or MD5/SHA1 hash function
++ *   o SHA1 hash function (MD5 is optional)
+  *   o zlib
+  *   o bzlib2 (option)
+  *   o liblzma (option)
+@@ -445,8 +445,15 @@
+ 			xar->opt_sumalg = CKSUM_NONE;
+ 		else if (strcmp(value, "sha1") == 0)
+ 			xar->opt_sumalg = CKSUM_SHA1;
+-		else if (strcmp(value, "md5") == 0)
++		else if (strcmp(value, "md5") == 0) {
++#ifdef ARCHIVE_HAS_MD5
+ 			xar->opt_sumalg = CKSUM_MD5;
++#else
++			archive_set_error(&(a->archive), ARCHIVE_ERRNO_MISC,
++			    "MD5 checksum is not supported");
++			return (ARCHIVE_FAILED);
++#endif
++		}
+ #ifdef ARCHIVE_HAS_SHA256
+ 		else if (strcmp(value, "sha256") == 0)
+ 			xar->opt_sumalg = CKSUM_SHA256;
+@@ -528,8 +535,15 @@
+ 			xar->opt_toc_sumalg = CKSUM_NONE;
+ 		else if (strcmp(value, "sha1") == 0)
+ 			xar->opt_toc_sumalg = CKSUM_SHA1;
+-		else if (strcmp(value, "md5") == 0)
++		else if (strcmp(value, "md5") == 0) {
++#ifdef ARCHIVE_HAS_MD5
+ 			xar->opt_toc_sumalg = CKSUM_MD5;
++#else
++			archive_set_error(&(a->archive), ARCHIVE_ERRNO_MISC,
++			    "MD5 checksum is not supported");
++			return (ARCHIVE_FAILED);
++#endif
++		}
+ #ifdef ARCHIVE_HAS_SHA256
+ 		else if (strcmp(value, "sha256") == 0)
+ 			xar->opt_toc_sumalg = CKSUM_SHA256;
+@@ -2662,7 +2676,10 @@
+ 		archive_sha1_init(&(sumwrk->sha1ctx));
+ 		break;
+ 	case CKSUM_MD5:
++#ifdef ARCHIVE_HAS_MD5
+ 		archive_md5_init(&(sumwrk->md5ctx));
++
++#endif
+ 		break;
+ #ifdef ARCHIVE_HAS_SHA256
+ 	case CKSUM_SHA256:
+@@ -2688,7 +2705,10 @@
+ 		archive_sha1_update(&(sumwrk->sha1ctx), buff, size);
+ 		break;
+ 	case CKSUM_MD5:
++#ifdef ARCHIVE_HAS_MD5
+ 		archive_md5_update(&(sumwrk->md5ctx), buff, size);
++
++#endif
+ 		break;
+ #ifdef ARCHIVE_HAS_SHA256
+ 	case CKSUM_SHA256:
+@@ -2716,8 +2736,11 @@
+ 		sumval->len = SHA1_SIZE;
+ 		break;
+ 	case CKSUM_MD5:
++#ifdef ARCHIVE_HAS_MD5
+ 		archive_md5_final(&(sumwrk->md5ctx), sumval->val);
+ 		sumval->len = MD5_SIZE;
++
++#endif
+ 		break;
+ #ifdef ARCHIVE_HAS_SHA256
+ 	case CKSUM_SHA256:
+--- a/libarchive/test/test_read_format_xar.c
++++ b/libarchive/test/test_read_format_xar.c
+@@ -27,6 +27,7 @@
+ 
+ #define __LIBARCHIVE_BUILD 1
+ #include "archive_xml_private.h"
++#include "archive_digest_private.h"
+ 
+ #define UID	1001
+ #define UNAME	"cue"
+@@ -900,7 +901,24 @@
+ 	verify(archive7, sizeof(archive7), verify7, NULL, GZIP);
+ 	verify(archive8, sizeof(archive8), verify0, NULL, BZIP2);
+ 	verify(archive9, sizeof(archive9), verify0, NULL, GZIP);
++#ifdef ARCHIVE_HAS_MD5
+ 	verify(archive10, sizeof(archive10), verify0, NULL, GZIP);
++#else
++	/* The TOC requests MD5: reject it rather than reading unverified. */
++	struct archive *a = archive_read_new();
++	struct archive_entry *ae;
++
++	if (assert(a != NULL)) {
++		if (archive_read_support_format_xar(a) == ARCHIVE_OK) {
++			assertEqualIntA(a, ARCHIVE_OK,
++			    archive_read_open_memory(a, archive10, sizeof(archive10)));
++			assertEqualIntA(a, ARCHIVE_FATAL,
++			    archive_read_next_header(a, &ae));
++			assertEqualString("Unsupported checksum", archive_error_string(a));
++		}
++		assertEqualInt(ARCHIVE_OK, archive_read_free(a));
++	}
++#endif
+ 	verify(archive11, sizeof(archive11), verify0, NULL, GZIP);
+         verify(archive12, sizeof(archive12), verify12, NULL, GZIP);
+ 	verifyB(archive13, sizeof(archive13));
+--- a/libarchive/test/test_write_format_xar_empty.c
++++ b/libarchive/test/test_write_format_xar_empty.c
+@@ -30,6 +30,9 @@
+ 
+ #include "test.h"
+ 
++#define __LIBARCHIVE_BUILD 1
++#include "archive_digest_private.h"
++
+ DEFINE_TEST(test_write_format_xar_empty)
+ {
+ 	struct archive *a;
+@@ -44,6 +47,12 @@
+ 		assertEqualInt(ARCHIVE_OK, archive_write_free(a));
+ 		return;
+ 	}
++#ifndef ARCHIVE_HAS_MD5
++	assertEqualIntA(a, ARCHIVE_FAILED,
++	    archive_write_set_format_option(a, "xar", "toc-checksum", "md5"));
++	assertEqualIntA(a, ARCHIVE_FAILED,
++	    archive_write_set_format_option(a, "xar", "checksum", "md5"));
++#endif
+ 	assertEqualIntA(a, ARCHIVE_OK, archive_write_add_filter_none(a));
+ 	assertEqualIntA(a, ARCHIVE_OK, archive_write_set_bytes_per_block(a, 1));
+ 	assertEqualIntA(a, ARCHIVE_OK, archive_write_set_bytes_in_last_block(a, 1));

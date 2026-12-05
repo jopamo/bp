@@ -1,0 +1,49 @@
+Exercise level 9 only if the external writer can actually compress at that level.
+Still round-trip supported levels and check option parsing on limited helpers.
+
+--- a/libarchive/test/test_write_filter_lzop.c
++++ b/libarchive/test/test_write_filter_lzop.c
+@@ -37,7 +37,7 @@
+ 	size_t buffsize, datasize;
+ 	char path[16];
+ 	size_t used1, used2;
+-	int i, r, use_prog = 0, filecount;
++	int i, r, use_prog = 0, filecount, high_compression;
+ 
+ 	assert((a = archive_write_new()) != NULL);
+ 	r = archive_write_add_filter_lzop(a);
+@@ -50,6 +50,9 @@
+ 			return;
+ 		}
+ 	}
++
++	/* An external lzop may support levels 1–6 but not level 9. */
++	high_compression = !use_prog || canRunCommand("echo test | lzop -9 -c", NULL);
+ 
+ 	buffsize = 2000000;
+ 	assert(NULL != (buff = malloc(buffsize)));
+@@ -129,7 +132,8 @@
+ 	assertEqualIntA(a, ARCHIVE_FAILED,
+ 	    archive_write_set_filter_option(a, NULL, "compression-level", "99"));
+ 	assertEqualIntA(a, ARCHIVE_OK,
+-	    archive_write_set_options(a, "lzop:compression-level=9"));
++	    archive_write_set_options(a, high_compression ?
++	    "lzop:compression-level=9" : "lzop:compression-level=5"));
+ 	assertEqualIntA(a, ARCHIVE_OK,
+ 	    archive_write_open_memory(a, buff, buffsize, &used2));
+ 	for (i = 0; i < filecount; i++) {
+@@ -146,9 +150,11 @@
+ 	assertEqualIntA(a, ARCHIVE_OK, archive_write_close(a));
+ 	assertEqualInt(ARCHIVE_OK, archive_write_free(a));
+ 
+-	failure("compression-level=9 wrote %d bytes, default wrote %d bytes",
+-	    (int)used2, (int)used1);
+-	assert(used2 < used1);
++	if (high_compression) {
++		failure("compression-level=9 wrote %d bytes, default wrote %d bytes",
++		    (int)used2, (int)used1);
++		assert(used2 < used1);
++	}
+ 
+ 	assert((a = archive_read_new()) != NULL);
+ 	assertEqualIntA(a, ARCHIVE_OK, archive_read_support_format_all(a));

@@ -4,7 +4,7 @@ inherit autotools qa-policy
 
 DESCRIPTION="Multi-format archive and compression library"
 HOMEPAGE="http://www.libarchive.org/"
-SNAPSHOT=0fdf26e5135c4ce523dde176ea5f8d9f8e5ff704
+SNAPSHOT=06cfd347046ed5fc9aaeca95c7a8f5e7073923d9
 SRC_URI="https://github.com/libarchive/libarchive/archive/${SNAPSHOT}.tar.gz -> ${PN}-${SNAPSHOT}.tar.gz"
 S=${WORKDIR}/libarchive-${SNAPSHOT}
 
@@ -42,6 +42,11 @@ DEPEND="
 "
 RDEPEND="${DEPEND}"
 
+PATCHES=(
+	"${FILESDIR}/libarchive-optional-legacy-digests.patch"
+	"${FILESDIR}/libarchive-lzop-test-capability.patch"
+)
+
 src_prepare() {
 	default
 	eautoreconf
@@ -68,6 +73,10 @@ src_configure() {
 		--with-lzma
 		--without-lzo2
 	)
+	if use ssl; then
+		# virtual/ssl selects Vesk. Its EVP symbols do not imply support.
+		myconf+=( --disable-md5 --disable-rmd160 )
+	fi
 	ECONF_SOURCE="${S}" econf "${myconf[@]}"
 }
 

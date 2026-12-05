@@ -1,0 +1,68 @@
+Use the default context for HMAC on LibreSSL, whose built-in EVP fetch
+implementations reject freshly allocated library contexts. Assert the
+native ENOTSUP message in the archive mock instead of glibc’s wording.
+
+--- a/libnvme/src/nvme/crypto.c
++++ b/libnvme/src/nvme/crypto.c
+@@ -25,6 +25,7 @@
+ #include <openssl/evp.h>
+ #include <openssl/hmac.h>
+ #include <openssl/kdf.h>
++#include <openssl/opensslv.h>
+ #include <openssl/core_names.h>
+ #include <openssl/params.h>
+ #endif
+@@ -534,9 +535,12 @@
+-	char *digest;
++	char *digest;
+-	size_t len;
++	size_t len;
+-
++
++	/* LibreSSL only supports EVP fetches with its default context. */
++#ifndef LIBRESSL_VERSION_NUMBER
+-	lib_ctx = OSSL_LIB_CTX_new();
++	lib_ctx = OSSL_LIB_CTX_new();
+-	if (!lib_ctx)
++	if (!lib_ctx)
+-		return -ENOMEM;
++		return -ENOMEM;
++#endif
+-
++
+-	mac = EVP_MAC_fetch(lib_ctx, OSSL_MAC_NAME_HMAC, progq);
++	mac = EVP_MAC_fetch(lib_ctx, OSSL_MAC_NAME_HMAC, progq);
+-	if (!mac)
++	if (!mac)
+@@ -604,9 +608,11 @@
+-	char *dig = NULL;
++	char *dig = NULL;
+-	int len;
++	int len;
+-
++
++#ifndef LIBRESSL_VERSION_NUMBER
+-	lib_ctx = OSSL_LIB_CTX_new();
++	lib_ctx = OSSL_LIB_CTX_new();
+-	if (!lib_ctx)
++	if (!lib_ctx)
+-		return -ENOMEM;
++		return -ENOMEM;
++#endif
+-
++
+-	mac = EVP_MAC_fetch(lib_ctx, OSSL_MAC_NAME_HMAC, progq);
++	mac = EVP_MAC_fetch(lib_ctx, OSSL_MAC_NAME_HMAC, progq);
+-	if (!mac)
++	if (!mac)
+--- a/tests/cli/samsung/nvme_samsung_test.py
++++ b/tests/cli/samsung/nvme_samsung_test.py
+@@ -350,7 +350,7 @@
+         self.env['MOCK_DLOPEN_FAIL'] = 'libarchive'
+         result = self.run_cmd('-t', 'ctlr', '-O', './dumps/', '-z')
+         self.assertNotEqual(result.returncode, 0, result.stdout)
+-        self.assertIn('Operation not supported', result.stderr)
++        self.assertIn(os.strerror(errno.ENOTSUP), result.stderr)
+         archives = [f for f in self.files('dumps') if f.endswith('.tar.gz')]
+         self.assertFalse(archives, f'an archive appeared: {archives}')
+         self.assertTrue(self.files('dumps/temp_samsung_dumps'),

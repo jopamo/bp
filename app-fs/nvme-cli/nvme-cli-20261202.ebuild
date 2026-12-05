@@ -4,7 +4,7 @@ inherit meson flag-o-matic
 
 DESCRIPTION="NVMe management command line interface"
 HOMEPAGE="https://github.com/linux-nvme/nvme-cli"
-SNAPSHOT=ed28a52d3bfd9ee59d37e04e609fe74b1b68f642
+SNAPSHOT=3cd30a31351263ee4a91cc03abac0918931d119b
 SRC_URI="https://github.com/linux-nvme/nvme-cli/archive/${SNAPSHOT}.tar.gz -> ${PN}-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/${PN}-${SNAPSHOT}"
 
@@ -13,5 +13,11 @@ SLOT="3"
 KEYWORDS="amd64 arm64"
 
 DEPEND="virtual/ssl"
+
+PATCHES=(
+	"${FILESDIR}/nvme-cli-mock-glibc-stat64.patch"
+	"${FILESDIR}/nvme-cli-mock-ioctl-abi.patch"
+	"${FILESDIR}/nvme-cli-libressl-hmac-and-archive-test.patch"
+)
 
 filter-flags -Wl,-z,defs

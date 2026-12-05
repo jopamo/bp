@@ -1,0 +1,61 @@
+Keep glibc-only stat64 and time64 interposers out of the musl test
+mock. The native stat and fstat interposers handle musl file status.
+
+--- a/tests/cli/libmock_nvme.c
++++ b/tests/cli/libmock_nvme.c
+@@ -241,7 +241,9 @@
+ typedef int (*orig_stat_t)(const char *pathname, struct stat *buf);
++typedef int (*orig_fstat_t)(int fd, struct stat *buf);
++#ifdef __GLIBC__
+ typedef int (*orig_stat64_t)(const char *pathname, struct stat64 *buf);
+ typedef int (*orig_stat64_time64_t)(const char *pathname, void *buf);
+-typedef int (*orig_fstat_t)(int fd, struct stat *buf);
+ typedef int (*orig_fstat64_t)(int fd, struct stat64 *buf);
+ typedef int (*orig_fstat64_time64_t)(int fd, void *buf);
++#endif
+ typedef char *(*orig_getpass_t)(const char *prompt);
+@@ -265,7 +267,9 @@
+ static orig_stat_t orig_stat;
++static orig_fstat_t orig_fstat;
++#ifdef __GLIBC__
+ static orig_stat64_t orig_stat64;
+ static orig_stat64_time64_t orig_stat64_time64;
+-static orig_fstat_t orig_fstat;
+ static orig_fstat64_t orig_fstat64;
+ static orig_fstat64_time64_t orig_fstat64_time64;
++#endif
+ static orig_getpass_t orig_getpass;
+@@ -380,2 +384,4 @@
+-	orig_stat = (orig_stat_t)dlsym(RTLD_NEXT, "stat");
++	orig_stat = (orig_stat_t)dlsym(RTLD_NEXT, "stat");
++	orig_fstat = (orig_fstat_t)dlsym(RTLD_NEXT, "fstat");
++#ifdef __GLIBC__
+-	orig_stat64 = (orig_stat64_t)dlsym(RTLD_NEXT, "stat64");
++	orig_stat64 = (orig_stat64_t)dlsym(RTLD_NEXT, "stat64");
+@@ -383,5 +389,5 @@
+-							  "__stat64_time64");
++							  "__stat64_time64");
+-	orig_fstat = (orig_fstat_t)dlsym(RTLD_NEXT, "fstat");
+-	orig_fstat64 = (orig_fstat64_t)dlsym(RTLD_NEXT, "fstat64");
++	orig_fstat64 = (orig_fstat64_t)dlsym(RTLD_NEXT, "fstat64");
+-	orig_fstat64_time64 = (orig_fstat64_time64_t)dlsym(RTLD_NEXT, "__fstat64_time64");
++	orig_fstat64_time64 = (orig_fstat64_time64_t)dlsym(RTLD_NEXT, "__fstat64_time64");
++#endif
+-	orig_getpass = (orig_getpass_t)dlsym(RTLD_NEXT, "getpass");
++	orig_getpass = (orig_getpass_t)dlsym(RTLD_NEXT, "getpass");
+@@ -1331,2 +1337,3 @@
+
++#ifdef __GLIBC__
+ int stat64(const char *pathname, struct stat64 *buf)
+@@ -1359,2 +1366,3 @@
+ }
++#endif
+
+@@ -1375,2 +1383,3 @@
+
++#ifdef __GLIBC__
+ int fstat64(int fd, struct stat64 *buf)
+@@ -1410 +1419,2 @@
+-}
++}
++#endif

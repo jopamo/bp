@@ -1,0 +1,59 @@
+Use the libc ioctl request type at the interposer boundary. Decode the
+unsigned request bits so musl read/write requests do not sign-extend.
+
+--- a/tests/cli/libmock_nvme.c
++++ b/tests/cli/libmock_nvme.c
+@@ -67,2 +67,5 @@
+ #include <sys/ioctl.h>
++#ifndef _IOC_SIZE
++#include <linux/ioctl.h>
++#endif
+ #include <sys/socket.h>
+@@ -238,3 +241,11 @@
+ typedef ssize_t (*orig_read_t)(int fd, void *buf, size_t count);
+-typedef int (*orig_ioctl_t)(int fd, unsigned long request, ...);
++/* Match the intercepted libc prototype and preserve the encoded request bits. */
++#ifdef __GLIBC__
++typedef unsigned long ioctl_request_t;
++typedef unsigned long ioctl_code_t;
++#else
++typedef int ioctl_request_t;
++typedef unsigned int ioctl_code_t;
++#endif
++typedef int (*orig_ioctl_t)(int fd, ioctl_request_t request, ...);
+ typedef int (*orig_close_t)(int fd);
+@@ -1219,3 +1230,4 @@
+-static int mock_ioctl(int fd, unsigned long request, void *argp, orig_ioctl_t fallback)
+-{
+-	int instance = mock_ctrl_instance(fd);
++static int mock_ioctl(int fd, ioctl_request_t code, void *argp, orig_ioctl_t fallback)
++{
++	unsigned long request = (ioctl_code_t)code;
++	int instance = mock_ctrl_instance(fd);
+@@ -1230,3 +1242,3 @@
+-	if (instance < 0)
++	if (instance < 0)
+-		return fallback(fd, request, argp);
++		return fallback(fd, code, argp);
+
+@@ -1242,6 +1254,6 @@
+
+-	return fallback(fd, request, argp);
+-}
+-
+-int ioctl(int fd, unsigned long request, ...)
++	return fallback(fd, code, argp);
++}
++
++int ioctl(int fd, ioctl_request_t request, ...)
+ {
+@@ -1259,3 +1271,3 @@
+
+-int __ioctl(int fd, unsigned long request, ...)
++int __ioctl(int fd, ioctl_request_t request, ...)
+ {
+@@ -1271,3 +1283,3 @@
+
+-int __ioctl_time64(int fd, unsigned long request, ...)
++int __ioctl_time64(int fd, ioctl_request_t request, ...)
+ {

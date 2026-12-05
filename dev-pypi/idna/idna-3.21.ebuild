@@ -15,8 +15,8 @@ LICENSE="BSD-3-Clause"
 SLOT="0"
 KEYWORDS="amd64 arm64"
 
-SRC_URI="https://files.pythonhosted.org/packages/f5/08/8eea9d4b8302028f3abb2c0813953f7aec26d33b7a8960ed760e65ff29fa/idna-3.20.tar.gz -> ${P}.tar.gz"
-S="${WORKDIR}/idna-3.20"
+SRC_URI="https://files.pythonhosted.org/packages/7b/f2/49de8a3ad60ecb57466235a74f9446cf644604ae187b9d8bde736ba95a62/idna-3.21.tar.gz -> ${P}.tar.gz"
+S="${WORKDIR}/idna-3.21"
 
 BDEPEND="
 	dev-pypi/flit-core[${PYTHON_USEDEP}]

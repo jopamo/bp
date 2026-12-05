@@ -4,7 +4,7 @@ inherit autotools qa-policy
 
 DESCRIPTION="X.Org Xcomposite library"
 HOMEPAGE="https://www.x.org/wiki/"
-SNAPSHOT=56e7501b509945cabaa5c1c4672efed5f59694dd
+SNAPSHOT=9ec9d11ef34fd4da98a5d9551d9b6070fb934a80
 SRC_URI="https://gitlab.freedesktop.org/xorg/lib/libXcomposite/-/archive/${SNAPSHOT}/libXcomposite-${SNAPSHOT}.tar.bz2 -> libXcomposite-${SNAPSHOT}.tar.bz2"
 S="${WORKDIR}/libxcomposite-${SNAPSHOT}"
 

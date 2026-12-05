@@ -4,7 +4,7 @@ inherit autotools flag-o-matic prefix qa-policy
 
 DESCRIPTION="Version 2 of the library to manipulate XML files"
 HOMEPAGE="http://www.xmlsoft.org/"
-SNAPSHOT=21c8223ac091b81d5914c52eb20b1b063e29cb92
+SNAPSHOT=9efd021b6b7a7d8fba15386aadf83a5632725463
 SRC_URI="https://gitlab.gnome.org/GNOME/libxml2/-/archive/${SNAPSHOT}/libxml2-${SNAPSHOT}.tar.bz2"
 S=${WORKDIR}/libxml2-${SNAPSHOT}
 

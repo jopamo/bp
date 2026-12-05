@@ -4,7 +4,7 @@ inherit autotools qa-policy
 
 DESCRIPTION="X.Org fontenc library"
 HOMEPAGE="https://www.x.org/wiki/"
-SNAPSHOT=4c48b91d69d9a308c6149329d90bef3d5e64547d
+SNAPSHOT=71e8d644bfe32573a3738fa72becf8420d5166e3
 SRC_URI="https://gitlab.freedesktop.org/xorg/lib/libfontenc/-/archive/${SNAPSHOT}/libfontenc-${SNAPSHOT}.tar.bz2 -> libfontenc-${SNAPSHOT}.tar.bz2"
 S="${WORKDIR}/libfontenc-${SNAPSHOT}"
 

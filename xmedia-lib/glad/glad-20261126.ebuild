@@ -11,7 +11,7 @@ RDEPEND+="
 # lockstep-pypi-deps: end
 DESCRIPTION="Multi-Language Vulkan/GL/GLES/EGL/GLX/WGL Loader-Generator"
 HOMEPAGE="https://glad.dav1d.de/"
-SNAPSHOT=0a7cf1af9e25e02821587bd4095807fc90b6426a
+SNAPSHOT=77b3de37c6ab0bb4ceec49927e1fc8b30634f7a6
 SRC_URI="https://github.com/Dav1dde/glad/archive/${SNAPSHOT}.tar.gz -> glad-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/glad-${SNAPSHOT}"
 

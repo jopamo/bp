@@ -4,7 +4,7 @@ inherit linux-info autotools flag-o-matic
 
 DESCRIPTION="X.org input driver based on libinput"
 HOMEPAGE="https://www.x.org"
-SNAPSHOT=6cfbac98a87cbba368022d18dd6e3ed555263ed2
+SNAPSHOT=ade3be15651f19154287836dd0bb67cc5795017c
 SRC_URI="https://github.com/X11Libre/xf86-input-libinput/archive/${SNAPSHOT}.tar.gz -> ${PN}-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/${PN}-${SNAPSHOT}"
 

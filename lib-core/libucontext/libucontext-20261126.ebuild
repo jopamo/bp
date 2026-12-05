@@ -4,7 +4,7 @@ inherit meson
 
 DESCRIPTION="Implementation of the ucontext API"
 HOMEPAGE="https://github.com/kaniini/libucontext"
-SNAPSHOT=49e671dd52ff6791295d8161ad3b6da7dc5f6f9d
+SNAPSHOT=e308a36964a940b38469bfedfd3efc9f91adb660
 SRC_URI="https://github.com/kaniini/libucontext/archive/${SNAPSHOT}.tar.gz -> ${PN}-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/${PN}-${SNAPSHOT}"
 

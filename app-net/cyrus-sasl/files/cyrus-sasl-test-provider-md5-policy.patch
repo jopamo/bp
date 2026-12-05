@@ -1,0 +1,88 @@
+Exercise legacy checkpass and APOP rejection when the crypto provider
+reports that MD5 is disabled. Preserve successful, wrong-password and
+injected-error assertions with providers that implement MD5.
+
+--- a/tests/t_scram.c
++++ b/tests/t_scram.c
+@@ -11,6 +11,10 @@
+ #include "sasl_crypto.h"
+ #include <saslutil.h>
+ #include <prop.h>
++#if defined(HAVE_OPENSSL) && !defined(TEST_EXTERNAL_CRYPTO)
++#include <openssl/err.h>
++#include <openssl/evp.h>
++#endif
+
+ #if defined(HAVE_OPENSSL) || defined(HAVE_CNG) || defined(TEST_EXTERNAL_CRYPTO)
+
+@@ -674,11 +678,37 @@
+     }
+ }
+
++/* Vesk keeps the MD5 EVP identity, but rejects its initialization. */
++static int provider_rejects_md5(void)
++{
++#if defined(HAVE_OPENSSL) && !defined(TEST_EXTERNAL_CRYPTO) && defined(LIBRESSL_VERSION_NUMBER)
++    const EVP_MD *md = EVP_get_digestbyname("MD5");
++    EVP_MD_CTX *ctx = EVP_MD_CTX_new();
++    unsigned long error;
++    int result;
++
++    CHECK(md != NULL && ctx != NULL);
++    ERR_clear_error();
++    result = EVP_DigestInit_ex(ctx, md, NULL);
++    error = ERR_peek_last_error();
++    EVP_MD_CTX_free(ctx);
++    ERR_clear_error();
++    if (result != 1) {
++        CHECK(ERR_GET_LIB(error) == ERR_LIB_EVP &&
++              ERR_GET_REASON(error) == EVP_R_INVALID_DIGEST);
++        return 1;
++    }
++#endif
++    return 0;
++}
++
+ static void check_passwords(void)
+ {
+     backend_t backend;
+     sasl_callback_t cb[CALLBACK_COUNT];
+     sasl_conn_t *server = NULL;
++    int rejects_md5 = provider_rejects_md5();
++    int expected = rejects_md5 ? SASL_FAIL : SASL_OK;
+     init_backend(&backend);
+     callbacks(cb, &backend, 1);
+     observed_count = 0;
+@@ -687,13 +717,14 @@
+                           &server) == SASL_OK);
+     {
+         int result = sasl_checkpass(server, "user", 4, "pencil", 6);
+-        if (result != SASL_OK)
++        if (result != expected)
+             fprintf(stderr, "legacy checkpass: %d %s\n", result,
+                     sasl_errdetail(server));
+-        CHECK(result == SASL_OK);
++        CHECK(result == expected);
+     }
+     CHECK(backend.hash_calls > 0);
+-    CHECK(sasl_checkpass(server, "user", 4, "wrong", 5) == SASL_BADAUTH);
++    CHECK(sasl_checkpass(server, "user", 4, "wrong", 5) ==
++          (rejects_md5 ? SASL_FAIL : SASL_BADAUTH));
+     backend.fail_operation = 1;
+     CHECK(sasl_checkpass(server, "user", 4, "pencil", 6) != SASL_OK);
+     sasl_dispose(&server);
+@@ -717,9 +748,11 @@
+                 sasl_checkapop(
+                     server, challenge, sizeof(challenge) - 1,
+                     i == 1 ? "user 00000000000000000000000000000000" : response,
+-                    sizeof(response) - 1) == (i == 0   ? SASL_OK
+-                                              : i == 1 ? SASL_BADAUTH
+-                                                       : SASL_NOMEM));
++                    sizeof(response) - 1) ==
++                (i == 2       ? SASL_NOMEM
++                 : rejects_md5 ? SASL_FAIL
++                 : i == 1      ? SASL_BADAUTH
++                               : SASL_OK));
+             CHECK(prop_getnames(sasl_auxprop_getctx(server), requested,
+                                 values) >= 0);
+             CHECK(values[0].values == NULL);

@@ -9,7 +9,7 @@ if [[ ${PV} = *9999 ]]; then
 	EGIT_REPO_URI="https://github.com/cyrusimap/cyrus-sasl.git"
 	inherit git-r3
 else
-SNAPSHOT=816a4241a71de17de42715c6ce9426b6eb8c378d
+SNAPSHOT=aa6203031ab46f8368dc915088cd110c0c8dadd9
 	SRC_URI="https://github.com/cyrusimap/cyrus-sasl/archive/${SNAPSHOT}.tar.gz -> ${PN}-${SNAPSHOT}.tar.gz"
 	S=${WORKDIR}/cyrus-sasl-${SNAPSHOT}
 fi
@@ -17,6 +17,7 @@ fi
 LICENSE="BSD-with-attribution"
 SLOT="0"
 KEYWORDS="amd64 arm64"
+PATCHES=( "${FILESDIR}/cyrus-sasl-test-provider-md5-policy.patch" )
 
 src_prepare() {
 	default

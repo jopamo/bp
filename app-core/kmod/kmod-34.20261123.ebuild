@@ -6,7 +6,7 @@ inherit meson
 
 DESCRIPTION="library and tools for managing linux kernel modules"
 HOMEPAGE="https://git.kernel.org/?p=utils/kernel/kmod/kmod.git"
-SNAPSHOT=84d1c408439eb2ebcf385fcfc2265ff2ad8e00db
+SNAPSHOT=afba40d4443440b98019279791685da3edf6bc30
 SRC_URI="https://github.com/kmod-project/kmod/archive/${SNAPSHOT}.tar.gz -> ${PN}-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/${PN}-${SNAPSHOT}"
 

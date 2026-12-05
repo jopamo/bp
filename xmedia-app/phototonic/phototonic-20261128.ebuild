@@ -5,7 +5,7 @@ inherit qmake-utils qa-policy xdg
 DESCRIPTION="Image Viewer and organizer"
 HOMEPAGE="https://github.com/luebking/phototonic"
 
-SNAPSHOT=98e70ee4b245d4e92b482b900749ee3297f535f3
+SNAPSHOT=b83cd93a3b701162a413da5b1104142a65ebeef3
 SRC_URI="https://github.com/luebking/phototonic/archive/${SNAPSHOT}.tar.gz -> phototonic-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/phototonic-${SNAPSHOT}"
 

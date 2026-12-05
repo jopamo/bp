@@ -6,7 +6,7 @@ inherit flag-o-matic
 
 DESCRIPTION="Functional, imperative, and object-oriented programming language"
 HOMEPAGE="https://ocaml.org/"
-SNAPSHOT=f43f8f86a59f83ef0c3a7689e773bb902a7b7bf1
+SNAPSHOT=74acefe6b9ee8b995ee5fe62830d4d95038e39a8
 SRC_URI="https://github.com/ocaml/ocaml/archive/${SNAPSHOT}.tar.gz -> ${PN}-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/${PN}-${SNAPSHOT}"
 

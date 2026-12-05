@@ -4,7 +4,7 @@ inherit cmake python-any-r1
 
 DESCRIPTION="Official Vulkan Tools and Utilities for Windows, Linux, Android, and MacOS"
 HOMEPAGE="https://github.com/KhronosGroup/Vulkan-Tools"
-SNAPSHOT=01d98ef3721bf2a3bf5a1b09ba24b43eb2232fa8
+SNAPSHOT=3013c784b9227d953e405510c176fe6145c01da4
 SRC_URI="https://github.com/KhronosGroup/Vulkan-Tools/archive/${SNAPSHOT}.tar.gz -> Vulkan-Tools-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/Vulkan-Tools-${SNAPSHOT}"
 
@@ -30,7 +30,7 @@ RDEPEND="
 	)
 "
 DEPEND="${RDEPEND}
-	app-dev/vulkan-headers
+	>=app-dev/vulkan-headers-20261204
 "
 
 pkg_setup() {

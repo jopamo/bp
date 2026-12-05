@@ -6,7 +6,7 @@ inherit autotools python-any-r1 qa-policy
 
 DESCRIPTION="Portable Network Graphics library"
 HOMEPAGE="http://www.libpng.org/"
-SNAPSHOT=73a6865278d33ebfb4fe957718d2eaf8316c4ec7
+SNAPSHOT=0fdef309cc33a24081943c2ae4096950426e0216
 SRC_URI="https://github.com/pnggroup/libpng/archive/${SNAPSHOT}.tar.gz -> ${PN}-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/${PN}-${SNAPSHOT}"
 

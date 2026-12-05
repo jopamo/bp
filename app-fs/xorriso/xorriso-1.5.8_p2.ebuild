@@ -4,8 +4,8 @@ inherit qa-policy
 
 DESCRIPTION="Create, inspect and extract ISO 9660 filesystem images"
 HOMEPAGE="https://www.gnu.org/software/xorriso/"
-SRC_URI="https://www.gnu.org/software/xorriso/xorriso-1.5.6.pl02.tar.gz"
-S="${WORKDIR}/xorriso-1.5.6"
+SRC_URI="https://www.gnu.org/software/xorriso/xorriso-1.5.8.pl02.tar.gz"
+S="${WORKDIR}/xorriso-1.5.8"
 
 LICENSE="GPL-3+"
 SLOT="0"

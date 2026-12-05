@@ -2,7 +2,7 @@
 
 DESCRIPTION="An excellent console-based web browser with ssl support"
 HOMEPAGE="https://lynx.invisible-island.net/"
-SNAPSHOT=7f670781d769903d5a32a4b9eb68175f2e687a26
+SNAPSHOT=049bf02017f3ee284fb3a1542f8c5abdafa0bea4
 SRC_URI="https://github.com/ThomasDickey/lynx-snapshots/archive/${SNAPSHOT}.tar.gz -> lynx-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/lynx-snapshots-${SNAPSHOT}"
 

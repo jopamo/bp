@@ -6,7 +6,7 @@ inherit meson flag-o-matic qa-policy
 
 DESCRIPTION="The GLib 2.90 library of C routines"
 HOMEPAGE="https://www.gtk.org/"
-SNAPSHOT=982a0078c23aefb1326166d1ec9f50fe48e3d085
+SNAPSHOT=ba72ed0b188741619bfc2ae0a022230981ab2cff
 GVDB_SNAPSHOT=2b42fc75f09dbe1cd1057580b5782b08f2dcb400
 # lockstep-gitlink: GVDB_SNAPSHOT SNAPSHOT subprojects/gvdb
 SRC_URI="

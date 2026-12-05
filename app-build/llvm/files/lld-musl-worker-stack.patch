@@ -1,0 +1,16 @@
+ThinLTO can exhaust musl's default pthread stack in LLD's worker threads.
+Set the default for this executable via PT_GNU_STACK without marking the
+stack executable or changing the linker options used by callers.
+
+--- a/lld/tools/lld/CMakeLists.txt
++++ b/lld/tools/lld/CMakeLists.txt
+@@ -10,7 +10,8 @@
+   GENERATE_DRIVER
+   )
+ export_executable_symbols_for_plugins(lld)
+-
++target_link_options(lld PRIVATE "LINKER:-z,stack-size=2097152")
++
+ function(lld_target_link_libraries target type)
+   if (TARGET obj.${target})
+     target_link_libraries(obj.${target} ${type} ${ARGN})

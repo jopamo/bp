@@ -178,6 +178,9 @@ src_prepare() {
     eapply "${FILESDIR}/lldb-vesk-tests.patch"
     eapply "${FILESDIR}/compiler-rt-selected-tests.patch"
     eapply "${FILESDIR}/libfuzzer-tests-link-configured-unwinder.patch"
+    if use elibc_musl; then
+        eapply "${FILESDIR}/lld-musl-worker-stack.patch"
+    fi
     popd >/dev/null || die
 
     sed -i \

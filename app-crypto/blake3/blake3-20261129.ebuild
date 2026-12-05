@@ -5,7 +5,7 @@ inherit meson python-single-r1
 DESCRIPTION="a fast cryptographic hash function"
 HOMEPAGE="https://github.com/jopamo/b3"
 
-SNAPSHOT=655622912ebadbfd780475bf3dba7a7dbc751aae
+SNAPSHOT=2fe5a5391b05f3583b6e17012fbc34fedd23c1b7
 SRC_URI="https://github.com/jopamo/b3/archive/${SNAPSHOT}.tar.gz -> b3-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/b3-${SNAPSHOT}"
 

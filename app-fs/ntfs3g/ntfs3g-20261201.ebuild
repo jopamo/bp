@@ -9,7 +9,7 @@ if [[ ${PV} == *9999 ]]; then
 	EGIT_REPO_URI="https://github.com/tuxera/ntfs-3g.git"
 	inherit git-r3
 else
-SNAPSHOT=7f0f841fc52cf719106c5c93bafe465004e36816
+SNAPSHOT=ff38bd642136e0ed96bf9e6627245dd054c16703
 	SRC_URI="https://github.com/tuxera/ntfs-3g/archive/${SNAPSHOT}.tar.gz -> ${PN}-${SNAPSHOT}.tar.gz"
 	S=${WORKDIR}/ntfs-3g-${SNAPSHOT}
 fi
@@ -39,11 +39,16 @@ src_prepare() {
 
 	eautoreconf
 	default
-	# Keep the symlinks in the same place we put the main binaries.
-	# Having them in / when all the progs are in /usr is pointless.
+	# Install the aliases alongside their binaries and use relative targets.
+	sed -i \
+		-e 's:/sbin:$(bindir):g' \
+		-e 's:"$(rootbindir)/ntfs-3g":"ntfs-3g":' \
+		-e 's:"$(rootbindir)/lowntfs-3g":"lowntfs-3g":' \
+		src/Makefile.in || die
 	sed -i \
 		-e 's:/sbin:$(sbindir):g' \
-		{ntfsprogs,src}/Makefile.in || die
+		-e 's:$(sbindir)/mkntfs $(DESTDIR):mkntfs $(DESTDIR):' \
+		ntfsprogs/Makefile.in || die
 	sed -i \
 		-e 's:$(rootbindir):$(bindir):g' \
 		{libntfs-3g,src}/Makefile.in || die

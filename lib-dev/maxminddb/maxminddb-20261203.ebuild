@@ -1,6 +1,6 @@
 # Distributed under the terms of the GNU General Public License v2
 
-SNAPSHOT=617d34583d70c99a13069d72aef4b4034b33ec81
+SNAPSHOT=e3366d66394becee0c7caa2418ad7dc43fd6f354
 
 inherit autotools
 

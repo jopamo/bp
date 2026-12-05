@@ -1,0 +1,13 @@
+Include <ctime> for std::mktime and std::tm; do not rely on transitive
+standard-library headers.
+
+--- a/src/value.cpp
++++ b/src/value.cpp
+@@ -9,6 +9,7 @@
+ #include "types.hpp"
+
+ // + standard includes
++#include <ctime>
+ #include <sstream>
+
+ // *****************************************************************************

@@ -16,7 +16,10 @@ KEYWORDS="amd64 arm64"
 
 IUSE="png static-libs webready xmp"
 
-PATCHES=( "${FILESDIR}/${PN}-copy-lens-fixture.patch" )
+PATCHES=(
+	"${FILESDIR}/${PN}-copy-lens-fixture.patch"
+	"${FILESDIR}/${PN}-include-ctime.patch"
+)
 
 DEPEND="
 	lib-misc/inih

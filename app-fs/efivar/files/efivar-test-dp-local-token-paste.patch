@@ -1,0 +1,32 @@
+Use a local token-paste helper rather than the glibc __CONCAT macro
+in the device-path tests. Keep two levels so __COUNTER__ expands.
+
+--- a/src/test-dp.c
++++ b/src/test-dp.c
+@@ -13,0 +14,3 @@
++
++#define TEST_CAT_(a, b) a ## b
++#define TEST_CAT(a, b) TEST_CAT_(a, b)
+@@ -136,2 +139,2 @@
+-	const_efidp __CONCAT(next, ctr);							\
+-	rc = efidp_next_node((efidp)bufp, &__CONCAT(next, ctr));				\
++	const_efidp TEST_CAT(next, ctr);							\
++	rc = efidp_next_node((efidp)bufp, &TEST_CAT(next, ctr));				\
+@@ -140 +143 @@
+-	sz = efidp_make_end_entire((uint8_t *)__CONCAT(next, ctr), 4);				\
++	sz = efidp_make_end_entire((uint8_t *)TEST_CAT(next, ctr), 4);				\
+@@ -150 +153 @@
+-	char __CONCAT(expected_format, ctr) [] = expected_str_result;				\
++	char TEST_CAT(expected_format, ctr) [] = expected_str_result;				\
+@@ -152 +155 @@
+-	outsize = sizeof(__CONCAT(expected_format, ctr));					\
++	outsize = sizeof(TEST_CAT(expected_format, ctr));					\
+@@ -160 +163 @@
+-	rc = strcmp((char *)outbufp, __CONCAT(expected_format, ctr));				\
++	rc = strcmp((char *)outbufp, TEST_CAT(expected_format, ctr));				\
+@@ -162 +165 @@
+-			 (char *)outbufp, __CONCAT(expected_format, ctr));			\
++			 (char *)outbufp, TEST_CAT(expected_format, ctr));			\
+@@ -911 +914 @@
+-#define __MAKE_UNICODE(x) __CONCAT(u,x)
++#define __MAKE_UNICODE(x) TEST_CAT(u,x)

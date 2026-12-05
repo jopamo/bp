@@ -1,7 +1,7 @@
 # Distributed under the terms of the GNU General Public License v2
 
 inherit flag-o-matic
-SNAPSHOT=f5e43805e7de46bf6768969639efa0c2a80c47c2
+SNAPSHOT=349e5ffff281ee1f7155194344a839ef314d45d5
 
 DESCRIPTION="Tools and library to manipulate EFI variables"
 HOMEPAGE="https://github.com/rhboot/efivar"
@@ -17,6 +17,7 @@ BDEPEND="test? ( app-fs/grub )"
 
 PATCHES=(
 	"${FILESDIR}/${PN}-local-stringification.patch"
+	"${FILESDIR}/${PN}-test-dp-local-token-paste.patch"
 )
 
 src_prepare() {

@@ -4,7 +4,7 @@ inherit meson
 
 DESCRIPTION="Provides a standard configuration setup for installing PKCS#11"
 HOMEPAGE="https://p11-glue.freedesktop.org/p11-kit.html https://github.com/p11-glue/p11-kit"
-SNAPSHOT=422072e4d6a2eddf36fde36036f17407305bbffe
+SNAPSHOT=4628bc35cf741c61523e7ba57c055aac5cad3e02
 PKCS11_JSON_COMMIT=e6ee384f22fe5a3b608af1f1dc51087bc4aaea1f
 SRC_URI="
 	https://github.com/p11-glue/p11-kit/archive/${SNAPSHOT}.tar.gz -> ${PN}-${SNAPSHOT}.tar.gz

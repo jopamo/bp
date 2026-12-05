@@ -6,7 +6,7 @@ inherit autotools flag-o-matic toolchain-funcs qa-policy
 
 DESCRIPTION="C library for reading and writing PDF files"
 HOMEPAGE="https://www.msweet.org/pdfio/"
-SNAPSHOT=d000762123b919c3f752e9342d00cd67dcc160a1
+SNAPSHOT=d10e76f43841f8bc2e0dad632f7fa5cafeb6a1d1
 SRC_URI="https://github.com/michaelrsweet/pdfio/archive/${SNAPSHOT}.tar.gz -> ${PN}-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/${PN}-${SNAPSHOT}"
 

@@ -1,0 +1,23 @@
+Keep NUL-containing debugfs cat output out of the text filter. Compare
+the complete output, including every byte of the uninitialized extents.
+
+--- a/tests/f_uninit_cat/script
++++ b/tests/f_uninit_cat/script
+@@ -20,9 +20,13 @@
+ echo "debugfs cat uninit file" >> $OUT.new
+ echo "ex /a" > $TMPFILE.cmd
+-echo "cat /a" >> $TMPFILE.cmd
+ $DEBUGFS -w -f $TMPFILE.cmd $TMPFILE >> $OUT.new 2>&1
+-echo >> $OUT.new
++echo "debugfs: cat /a" >> $OUT.new
++# Keep the raw cat output out of the text filter, including the NULs
++# that must be returned for uninitialized extents.
++$DEBUGFS -R "cat /a" $TMPFILE > $OUT.cat 2>> $OUT.new
+ sed -f $cmd_dir/filter.sed < $OUT.new > $OUT
+-rm -f $OUT.new $TMPFILE $TMPFILE.cmd
++cat $OUT.cat >> $OUT
++echo >> $OUT
++rm -f $OUT.new $OUT.cat $TMPFILE $TMPFILE.cmd
+-
++
+ # Figure out what happened

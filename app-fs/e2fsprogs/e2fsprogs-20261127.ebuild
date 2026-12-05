@@ -4,7 +4,7 @@ inherit flag-o-matic toolchain-funcs qa-policy
 
 DESCRIPTION="Standard EXT2/EXT3/EXT4 filesystem utilities"
 HOMEPAGE="http://ext4.wiki.kernel.org/"
-SNAPSHOT=8fd79523d051d5ea881237f27eb1c664486e0078
+SNAPSHOT=76b5934a82daa43cd54125c7f31c66139c49bd3c
 SRC_URI="https://github.com/tytso/e2fsprogs/archive/${SNAPSHOT}.tar.gz -> e2fsprogs-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/e2fsprogs-${SNAPSHOT}"
 
@@ -23,6 +23,8 @@ BDEPEND="
 	app-dev/pkgconf
 	app-build/texinfo
 "
+
+PATCHES=( "${FILESDIR}/e2fsprogs-test-uninit-cat-binary.patch" )
 
 src_prepare() {
 	default

@@ -7,7 +7,7 @@ inherit toolchain-funcs qa-policy
 
 DESCRIPTION="zlib-ng compression library with the zlib-compatible API"
 HOMEPAGE="https://github.com/zlib-ng/zlib-ng"
-SNAPSHOT=bc98d84fcc1865a842bf1b07dbbc3ac2427a0938
+SNAPSHOT=0f17ce75ce962703058faee49c8b46a740f0926c
 SRC_URI="https://github.com/zlib-ng/zlib-ng/archive/${SNAPSHOT}.tar.gz -> zlib-ng-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/zlib-ng-${SNAPSHOT}"
 

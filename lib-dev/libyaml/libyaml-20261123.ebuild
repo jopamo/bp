@@ -4,7 +4,7 @@ inherit autotools libtool qa-policy
 
 DESCRIPTION="YAML 1.1 parser and emitter written in C"
 HOMEPAGE="https://github.com/yaml/libyaml"
-SNAPSHOT=fc96aa689026e314f2177e69a2903ef045aec571
+SNAPSHOT=1ebd83d894d4fc476a23977e85a2164c28aadf6b
 SRC_URI="https://github.com/yaml/${PN}/archive/${SNAPSHOT}.tar.gz -> ${PN}-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/${PN}-${SNAPSHOT}"
 

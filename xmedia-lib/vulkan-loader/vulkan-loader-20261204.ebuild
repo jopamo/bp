@@ -4,7 +4,7 @@ inherit cmake python-any-r1
 
 DESCRIPTION="Vulkan Installable Client Driver (ICD) Loader"
 HOMEPAGE="https://github.com/KhronosGroup/Vulkan-Loader"
-SNAPSHOT=5aa1979faa2c943c3a353e5f27abd649cb3b279b
+SNAPSHOT=6e44707543b06978419e7e702f32aed9f6928b0f
 SRC_URI="https://github.com/KhronosGroup/Vulkan-Loader/archive/${SNAPSHOT}.tar.gz -> Vulkan-Loader-${SNAPSHOT}.tar.gz"
 S="${WORKDIR}/Vulkan-Loader-${SNAPSHOT}"
 
@@ -15,7 +15,7 @@ KEYWORDS="amd64 arm64"
 IUSE="layers wayland X"
 
 DEPEND="${PYTHON_DEPS}
-	app-dev/vulkan-headers
+	>=app-dev/vulkan-headers-20261204
 	wayland? ( xgui-lib/wayland )
 	X? (
 		xgui-lib/libX11

@@ -4,7 +4,7 @@ inherit autotools qa-policy
 
 DESCRIPTION="X.Org Xfixes library"
 HOMEPAGE="https://www.x.org/wiki/"
-SNAPSHOT=156e1e39c518f0443073e9c27071e4eceb02e3c0
+SNAPSHOT=993a1d37014fdcd0c89791927219a0daa759e77b
 SRC_URI="https://gitlab.freedesktop.org/xorg/lib/libXfixes/-/archive/${SNAPSHOT}/libXfixes-${SNAPSHOT}.tar.bz2 -> libXfixes-${SNAPSHOT}.tar.bz2"
 S="${WORKDIR}/libxfixes-${SNAPSHOT}"
 

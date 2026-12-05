@@ -4,7 +4,7 @@ inherit flag-o-matic toolchain-funcs
 
 DESCRIPTION="Tool for running RAID systems - replacement for the raidtools"
 HOMEPAGE="https://github.com/md-raid-utilities/mdadm"
-SNAPSHOT=4cd7d33c1d2672c40ee3653006c36fe84cd1a545
+SNAPSHOT=15982efb8d01e1423e521f20f67f205a000e28f0
 SRC_URI="https://github.com/md-raid-utilities/mdadm/archive/${SNAPSHOT}.tar.gz -> ${PN}-${SNAPSHOT}.tar.gz"
 S=${WORKDIR}/mdadm-${SNAPSHOT}
 
@@ -36,6 +36,7 @@ RESTRICT="test"
 PATCHES=(
   "${FILESDIR}"/mdadm-portage.patch
   "${FILESDIR}"/mdadm-monitor-syslog.patch
+  "${FILESDIR}"/mdadm-install-udev-rules.patch
 )
 
 mdadm_emake() {

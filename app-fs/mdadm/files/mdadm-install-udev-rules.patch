@@ -1,0 +1,10 @@
+Create the rules directory before copying the group of rules. The distro
+install command does not support -D when copying multiple sources.
+
+--- a/udev/Makefile
++++ b/udev/Makefile
+@@ -21,2 +21,3 @@
+ install: $(UDEV_RULES)
+-	$(INSTALL) -D -m 0644 -t $(DESTDIR)$(UDEVDIR)/rules.d $^
++	$(INSTALL) -d "$(DESTDIR)$(UDEVDIR)/rules.d"
++	$(INSTALL) -m 0644 -t "$(DESTDIR)$(UDEVDIR)/rules.d" $^

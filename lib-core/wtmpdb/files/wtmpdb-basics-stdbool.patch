@@ -1,0 +1,12 @@
+Include the declaration of bool where isempty uses it.
+
+--- a/lib/basics.h
++++ b/lib/basics.h
+@@ -3,6 +3,7 @@
+ #pragma once
+
+ #include <errno.h>
++#include <stdbool.h>
+ #include <unistd.h>
+
+ #define _unused_ __attribute__((unused))

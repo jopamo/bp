@@ -1,6 +1,6 @@
 # Distributed under the terms of the GNU General Public License v2
 
-SNAPSHOT=dd29dc4da1f8d695fc4566ac2b9f1b657cc9d272
+SNAPSHOT=5520aafda50bacf2dcce345772ec9443168e81f9
 
 inherit autotools qa-policy
 

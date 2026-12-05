@@ -4,7 +4,7 @@ inherit autotools qa-policy
 
 DESCRIPTION="X.Org Xrandr library"
 HOMEPAGE="https://www.x.org/wiki/"
-SNAPSHOT=cc7082d2af97458dbb6d7e4bbda7b8884030e05f
+SNAPSHOT=4f326b30f780413efdbc06f7baa2e7f7d6b1a87c
 SRC_URI="https://gitlab.freedesktop.org/xorg/lib/libXrandr/-/archive/${SNAPSHOT}/libXrandr-${SNAPSHOT}.tar.bz2 -> libXrandr-${SNAPSHOT}.tar.bz2"
 S="${WORKDIR}/libxrandr-${SNAPSHOT}"
 
